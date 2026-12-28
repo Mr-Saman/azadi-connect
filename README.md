@@ -30,6 +30,11 @@ Azadi Connect brings your own VPN profiles into one desktop interface. Choose in
 
 These changes are in source only. The published 1.1.0 installer is unchanged.
 
+- **Applications → Services** routes checked services across apps. Choose OpenAI, Claude, Spotify, YouTube, Telegram, Gemini or Radio Javan. For example, check only OpenAI and Radio Javan to leave other traffic direct. Select at least one service before connecting. The app remembers your executable list separately.
+- **Settings → Direct connections to Iranian IPs** is off by default. When enabled it takes precedence over other traffic selections for matching destination IPs, including in entire-system mode. See the [offline IPv4 and IPv6 snapshot report](docs/IRAN_IPS.md). Registration and physical location can differ.
+- The optional [Kill Switch](docs/KILL_SWITCH.md) verifies Windows filter scope and completeness every 15 seconds while connected and attempts to repair missing filters. **In Services mode the lock covers the whole machine during a tunnel outage.** Restore access manually or reconnect.
+- The dashboard, startup and profile library use the new [Mount Damavand vector](ui/assets/damavand.svg). [See the service picker](docs/screenshots/services-fa.png).
+
 - During connection setup, a failed engine startup (including a Windows TUN adapter conflict) or outbound probe triggers one retry after cleanup and a 2.5-second pause. A temporary message appears first. Only the second failure opens diagnostics. Invalid profiles, failed integrity checks and lock failures stop immediately.
 - Open **Profiles → Add subscription**. Paste the private HTTPS address from a trusted provider, optionally name the group, then choose **Fetch and save group**. In the regular import window, pasting a subscription path opens the same confirmation form.
 - Search by name, protocol or server. Choose a group from the filter, pick a profile card, refresh manually or remove the entire group. Each refresh replaces only that group's entries. If the selected server disappears, choose another explicitly.
@@ -99,10 +104,11 @@ After connecting, open **Settings → Disconnect timer** and choose a duration. 
 
 **Explicitly unsupported:** raw V2Ray/Xray/sing-box/Clash JSON or YAML, XHTTP, legacy VMess headers/alterId, Shadowsocks plugins, OpenVPN TAP/MFA/encrypted private keys/external file references, scripts and plugins, proprietary VPN clients, IPsec and arbitrary “VPN extensions.” Unsupported options produce an error; no imported shell hooks are executed. Some non-security OpenVPN options such as verbosity and reconnect hints are intentionally ignored; see the importer source for the exact allowlist.
 
-### 🎛️ Three routing modes
+### 🎛️ Routing modes
 
 - **One app** checks the selected file before connecting. Only its full path matches, ignoring case. Another program with the same filename in a different folder stays direct. The optional app lock protects that same path.
 - **App list** — exact executable-path rules go through the VPN. Other application traffic is forwarded directly. Add helper executables separately where an app uses them. Close old app connections after changing routing.
+- **Services** (source build) uses HTTP Host, TLS and QUIC names, DNS mappings and known Telegram ranges. Ordinary DNS for selected domains uses the VPN. Other ordinary DNS goes directly to `1.1.1.1`. Reopen existing connections. Private DNS, encrypted names, shared IPs, new hosts and third-party CDNs can lead to missed or incorrect matches. Unmatched traffic defaults to direct. Use executable scope to protect an entire app.
 - **Entire system:** the default outbound is the VPN for traffic captured by the TUN interface, including IPv4 and IPv6. WireGuard `AllowedIPs` are preserved; a private-network-only profile cannot become a full internet VPN by changing the UI switch.
 
 **WireGuard compatibility:** IPv4 peers with an automatic source port use a connected UDP transport without opening an unnecessary IPv6 socket. Peer hostnames stay inside the core’s bootstrap resolver, including when a persistent system lock is active. On IPv4-only networks, hostname peers use A records and the UDP4 client transport; saved keys, tunnel addresses and AllowedIPs are preserved. IPv6-only peer endpoints still need a working native IPv6 path. On networks without a physical IPv6 default route, unrelated TUN IPv6 fails quickly so apps can retry IPv4; selected IPv6 stays inside the VPN.
@@ -162,7 +168,7 @@ npm run test:ui
 
 ### 🚀 Releases & development history
 
-The Windows workflow runs on pushes/PRs, manually, and when a release is published. A version tag publishes its matching GitHub Release only after all Windows checks pass. It runs the unit and bilingual UI suites, compiles both native helpers, validates 33 generated configurations, and starts six generated DNS/mode combinations. Disposable Windows integration tests exercise actual production app-mode default routes, selected HTTPS through a synthetic upstream, unrelated HTTPS and fresh/shared/raw DNS with the lock off/on, upstream failure and core crash. A real two-peer WireGuard fixture sends encrypted traffic with physical IPv6 disabled, checks adapter rebind and rejects a wrong key. It also exercises persistent system filtering, recovery, real installation, reinstall over a running app, shortcut identity and data preservation. On a published `v1.1.0` release it uploads the EXE, SHA-256 list and pinned upstream source archive to that release. The tag must match `package.json`.
+The Windows workflow runs on pushes/PRs, manually, and when a release is published. A version tag publishes its matching GitHub Release only after all Windows checks pass. It runs the unit and bilingual UI suites, compiles both native helpers, validates 44 generated configurations, starts eight DNS/mode combinations and checks HTTP and TLS service selection against isolated local exits. Disposable Windows integration tests exercise actual production app-mode default routes, selected HTTPS through a synthetic upstream, unrelated HTTPS and fresh/shared/raw DNS with the lock off/on, upstream failure and core crash. A real two-peer WireGuard fixture sends encrypted traffic with physical IPv6 disabled, checks adapter rebind and rejects a wrong key. It also exercises persistent system filtering, recovery, real installation, reinstall over a running app, shortcut identity and data preservation. On a published `v1.1.0` release it uploads the EXE, SHA-256 list and pinned upstream source archive to that release. The tag must match `package.json`.
 
 The initial implementation is developed in separate commits for the protocol core, desktop UI, validation, documentation and release packaging. Release binaries are generated from the checked-out commit, not committed into Git history.
 
@@ -185,6 +191,14 @@ The initial implementation is developed in separate commits for the protocol cor
 ### تغییرات شاخهٔ اصلی که هنوز منتشر نشده‌اند
 
 نصب‌کنندهٔ ۱٫۱٫۰ تغییری نکرده است. امکانات زیر فعلاً در کد پروژه هستند.
+
+- در **برنامه‌ها ← سرویس‌ها** از بین OpenAI، Claude، Spotify، YouTube، Telegram، Gemini و رادیو جوان دست‌کم یک مورد را انتخاب کن. اگر فقط OpenAI و رادیو جوان را تیک بزنی، بقیهٔ ترافیک مستقیم می‌ماند. فهرست فایل‌های اجرایی جداگانه حفظ می‌شود.
+- گزینهٔ **تنظیمات ← اتصال مستقیم به IPهای ایران** پیش‌فرض خاموش است. اگر آن را روشن کنی، مقصدهای داخل فهرست حتی در حالت کل سیستم مستقیم وصل می‌شوند. [گزارش منابع و تاریخ فهرست IPv4 و IPv6](docs/IRAN_IPS.md) را ببین. ثبت یک IP در ایران لزوماً محل فیزیکی آن را نشان نمی‌دهد.
+- [قفل شبکه](docs/KILL_SWITCH.md) هنگام اتصال هر ۱۵ ثانیه فیلترهای ویندوز را بررسی می‌کند و برای ترمیم فیلترهای ناقص یا حذف‌شده تلاش می‌کند. **اگر قفل را در حالت سرویس‌ها روشن کنی، با قطع تونل اینترنت کل سیستم تا اتصال مجدد یا بازیابی دستی مسدود می‌شود.**
+- [وکتور دماوند](ui/assets/damavand.svg) در نمای کلی، صفحهٔ شروع و بخش پروفایل‌ها قرار گرفت.
+
+![انتخاب OpenAI و رادیو جوان برای عبور از تونل](docs/screenshots/services-fa.png)
+
 
 - اگر راه‌اندازی موتور، ساخت آداپتور مجازی ویندوز یا آزمایش اتصال اولیه ناموفق باشد، برنامه ابتدا پیام کوتاهی نشان می‌دهد. بعد از پاک‌سازی و ۲٫۵ ثانیه مکث یک بار دیگر تلاش می‌کند. فقط در صورت شکست دوم جزئیات خطا باز می‌شود. خطای پروفایل، یکپارچگی موتور یا قفل شبکه بلافاصله نمایش داده می‌شود.
 - در **پروفایل‌ها ← افزودن اشتراک**، لینک خصوصی HTTPS ارائه‌دهندهٔ مورد اعتماد را وارد کن. نام گروه اختیاری است. «دریافت و ذخیرهٔ گروه» را بزن و از کارت‌های گروه، پروفایل دلخواهت را انتخاب کن. نام، سرور و پروتکل قابل جست‌وجو هستند.
@@ -238,10 +252,11 @@ The initial implementation is developed in separate commits for the protocol cor
 
 پشتیبانی یعنی مسیر ورود و ساخت کانفیگ پیاده‌سازی شده و با بررسی‌کنندهٔ موتور تطبیق داده شده است؛ تضمین سازگاری تمام سرورها نیست. **JSON/YAML خام، XHTTP، افزونه‌های Shadowsocks، OpenVPN نوع TAP یا MFA، کلید خصوصی OpenVPN رمزدار، فایل‌های جانبی، اسکریپت و پلاگین و همهٔ پسوندهای اختصاصی VPN پشتیبانی نمی‌شوند.**
 
-### 🎛️ تفاوت سه حالت اتصال
+### 🎛️ حالت‌های اتصال
 
 - **یک برنامه** پیش از اتصال فایل انتخابی را بررسی می‌کند. قانون مسیریابی به مسیر کامل همان فایل محدود است و به بزرگی و کوچکی حروف حساس نیست. فایل هم‌نام در پوشهٔ دیگر مستقیم وصل می‌شود. قفل اختیاری هم فقط همین مسیر را پوشش می‌دهد.
 - **چند برنامه** — مسیر دقیق فایل اجرایی مبنای قانون است. برنامه‌های دیگر مستقیم متصل می‌شوند. برای برنامه‌های چندپردازشی، فایل‌های کمکی مرتبط را هم اضافه کن و اتصال‌های قبلی را ببند و دوباره باز کن.
+- **سرویس‌ها** در کد فعلی از نام در HTTP، TLS و QUIC، نگاشت DNS و بازه‌های شناخته‌شدهٔ تلگرام استفاده می‌کند. DNS عادی دامنه‌های منتخب از VPN و بقیه مستقیم از `1.1.1.1` می‌گذرد. اتصال‌های قبلی را دوباره باز کن. DNS خصوصی، رمزگذاری نام، IP مشترک یا تغییر میزبان‌ها می‌تواند باعث خطای تشخیص شود. مقصد ناشناخته مستقیم می‌رود. برای پوشش کامل یک برنامه از حالت انتخاب فایل اجرایی استفاده کن.
 - **کل سیستم:** خروجی پیش‌فرض ترافیک گرفته‌شده توسط تونل، VPN است. محدودهٔ `AllowedIPs` در فایل WireGuard حفظ می‌شود؛ پروفایل مخصوص شبکهٔ داخلی با این گزینه به VPN کامل اینترنت تبدیل نمی‌شود.
 
 **سازگاری WireGuard:** برای سرورهای IPv4 با پورت خروجی خودکار از مسیر UDP متصل استفاده می‌شود و سوکت اضافی IPv6 باز نمی‌شود. نام سرور در موتور و با DNS اولیهٔ همان حالت پیدا می‌شود، حتی وقتی قفل پایدار کل سیستم فعال است. در شبکهٔ فاقد مسیر IPv6، برای نام سرور از رکورد A و مسیر UDP4 استفاده می‌شود؛ کلیدها، آدرس داخل تونل و AllowedIPs فایل اصلی حفظ می‌شوند. سرورِ فقط IPv6 همچنان به مسیر IPv6 سالم نیاز دارد. اگر مسیر پیش‌فرض IPv6 فیزیکی موجود نباشد، ترافیک IPv6 برنامه‌های غیرمنتخب سریع رد می‌شود تا برنامه بتواند IPv4 را امتحان کند؛ IPv6 برنامه‌های منتخب داخل VPN می‌ماند.

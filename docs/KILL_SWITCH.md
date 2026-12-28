@@ -2,6 +2,10 @@
 
 ## فارسی
 
+در کد فعلی، هنگام اتصال با قفل فعال، هر ۱۵ ثانیه دامنهٔ محافظت و تعداد فیلترها بررسی می‌شود. اگر فیلترها حذف یا ناقص شوند، برنامه برای اعمال مجدد سیاست تلاش می‌کند. با مشاهدهٔ دامنهٔ متفاوت یا شکست بررسی، وضعیت نامشخص نمایش داده می‌شود و تونل باز می‌ماند. بازهٔ بین دو بررسی می‌تواند بدون محافظت باشد. بازیابی دستی بعد از آزادسازی، نبود فیلترها را هم بررسی می‌کند.
+
+در حالت سرویس‌ها فیلتر ویندوز سراسری است، چون موقع ایجاد سوکت نام مقصد همیشه معلوم نیست. هنگام کارکرد تونل، موتور ترافیک عادی را مستقیم و سرویس‌های شناسایی‌شده را از VPN ارسال می‌کند. پس از قطع تونل، اینترنت همهٔ برنامه‌ها تا اتصال مجدد یا بازیابی بسته می‌ماند. اگر استثنای IPهای ایران روشن باشد، موتور هنگام اتصال ترافیک این مقصدها را مستقیم می‌فرستد. قفل از خطای تشخیص سرویس یا استثناهای انتخابی جلوگیری نمی‌کند.
+
 در تنظیمات، **کیل سوییچ — قفل شبکه** را روشن و سپس متصل شو. روشن‌کردن گزینه به‌تنهایی اینترنت را مسدود نمی‌کند. پس از بررسی کانفیگ و پیش از اجرای موتور، قفل فعال می‌شود. نبود این قابلیت در نسخهٔ قبلی، دلیل توقف موتور نبود.
 
 | وضعیت | رفتار |
@@ -26,6 +30,10 @@
 این قابلیت در برابر مدیر محلی، خرابی کرنل، خاموش‌شدن سرویس BFE یا زمان ابتدای بوت پیش از بارگذاری سیاست تضمین نمی‌دهد. اتصال UDP/IPv6، برنامه‌های چندپردازشی، اتصال‌های قبلی، خواب/بیداری و تداخل با فایروال‌های دیگر به آزمون دستگاه واقعی نیاز دارند. نسخهٔ اولیه را محصول ممیزی‌شده یا تضمین ناشناس‌ماندن معرفی نمی‌کنیم.
 
 ## English
+
+Current source checks filter scope and count every 15 seconds during protected connections. Missing or incomplete rules trigger an atomic re-arm attempt. A scope mismatch or check failure leaves the tunnel running and shows an unknown protection state. An exposure window is possible between checks. Explicit recovery verifies that all Azadi filters are gone.
+
+In Services mode, WFP uses system scope because the hostname may be unavailable at socket creation. The core can still send unselected traffic directly while connected. **Losing the tunnel blocks all apps until reconnection or explicit recovery.** The lock does not prevent classification errors or deliberate bypasses, including traffic the core sends directly when the Iranian IP exception is enabled.
 
 Enable **Kill Switch — network lock** in Settings, then connect. The preference alone does not install filters. The lock arms after configuration validation and before core startup, then refreshes atomically with the real TUN interface. The previous missing-Kill-Switch warning never prevented connection.
 

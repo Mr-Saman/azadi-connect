@@ -6,12 +6,13 @@ Source checks on **main** after 1.1.0. Engine: **sing-box 1.14.3**.
 
 | Check | What it establishes |
 | --- | --- |
-| `npm test` | 56 checks including one retry after startup failure, subscription parsing and refresh isolation, usage persistence, calendar boundaries, exact single-app scope, protocol parsing, rejected unsafe/unsupported inputs, exact app-path rules, DNS routing policy and redaction behavior |
-| `npm run check:engine` | 33 generated profile/mode combinations accepted by the pinned engine’s checker |
-| `npm run test:ui` | 23 checks including group cards and filtering, temporary retry feedback, update splash outcomes, skip, lock recovery, one-app selection, usage, reduced motion, RTL/LTR, local fonts, themes, fixed chrome, overview fitting 980×740 and 1240×850, scrolling long lists, search, icons/fallback, localized support and shortcut/pin action, errors and safe text rendering |
-| `npm run test:startup` | Six actual generated DNS/mode combinations initialize without deprecated cache warnings or the invalid direct-detour fatal error; synthetic WireGuard endpoint, no TUN or host DNS/route changes |
+| `npm test` | 61 checks including service allowlists, direct precedence, scope checks, recovery and repair, one retry after startup failure, subscription parsing and refresh isolation, usage persistence, calendar boundaries, exact single-app scope, protocol parsing, rejected unsafe/unsupported inputs, exact app-path rules, DNS routing policy and redaction behavior |
+| `npm run check:engine` | 44 generated profile/mode combinations accepted by the pinned engine’s checker |
+| `npm run test:ui` | 25 checks including service selection, Iran bypass, lock status, group cards and filtering, temporary retry feedback, update splash outcomes, skip, lock recovery, one-app selection, usage, reduced motion, RTL/LTR, local fonts, themes, fixed chrome, overview fitting 980×740 and 1240×850, scrolling long lists, search, icons/fallback, localized support and shortcut/pin action, errors and safe text rendering |
+| `npm run test:startup` | Eight actual generated DNS/mode combinations initialize without deprecated cache warnings or the invalid direct-detour fatal error; synthetic WireGuard endpoint, no TUN or host DNS/route changes |
+| `node scripts/site-routing-smoke.cjs` | Eight local HTTP and TLS checks using production matchers, two synthetic loopback exits, Telegram ranges, negative matches and Iranian destination priority |
 | `node scripts/guardian-smoke.cjs` (Windows) | Managed child exits and local API closes after normal parent stop and abrupt guardian termination |
-| `node scripts/network-lock-smoke.cjs` (disposable Windows runner only) | Real Wintun startup, TCP through an isolated /32 route, TUN permit, persistent per-app/system WFP block after core crash, unselected app access, malformed-policy preservation, engine exception, staged helper replacement with protection preserved, and explicit recovery |
+| `node scripts/network-lock-smoke.cjs` (disposable Windows runner only) | Real Wintun startup, TCP through an isolated /32 route, TUN permit, persistent per-app/system WFP block after core crash, unselected app access, malformed-policy preservation, engine exception, staged helper replacement with protection preserved, site lock repair and explicit recovery |
 | `node scripts/app-routing-smoke.cjs` (disposable Windows runner only) | Actual production app-mode default TUN routes; selected HTTPS through a synthetic HTTP CONNECT upstream, unrelated HTTPS plus fresh Windows shared DNS and physical UDP DNS, lock off/on, upstream loss and core crash |
 | `node scripts/installer-smoke.cjs` (disposable Windows runner only) | Real silent install, version/location/shortcut AppUserModelID, repair over a running installed app, persistent policy and per-user marker preservation, uninstall preserving unrelated files |
 | `node scripts/wireguard-smoke.cjs` (disposable Windows runner only) | Production Engine + TUN, real WireGuard key exchange and certificate-validated HTTPS over a local encrypted UDP4 link with physical IPv6 temporarily unbound, adapter rebind recovery and wrong-key rejection; restores adapter bindings in finally |
@@ -37,7 +38,7 @@ No independent penetration test, code-signing certificate or zero-leak guarantee
 
 Live IPv6 traffic is exercised by the native script only if the runner has a usable public IPv6 route; otherwise the log explicitly records that limitation. IPv6 filters are installed in either case. This test intentionally changes routing/filtering on an ephemeral CI machine and refuses to run as a normal desktop test.
 
-Linux validation used the official sing-box 1.14.3 Linux x64 executable via `AZADI_TEST_CORE` for the checker and all six startup cases. The Windows workflow tests its own pinned Windows binary and native routing. Verify end-to-end in-app updates manually between installed releases.
+Linux validation used the official sing-box 1.14.3 Linux x64 executable via `AZADI_TEST_CORE` for the checker and all eight startup cases. The Windows workflow tests its own pinned Windows binary and native routing. Verify end-to-end in-app updates manually between installed releases.
 
 Installer packaging uses solid zlib. The pinned builder enforces a four-minute NSIS compiler timeout; solid LZMA exceeded it on a shared Windows runner. The compressor change trades a larger installer for predictable build time.
 

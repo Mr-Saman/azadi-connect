@@ -54,12 +54,53 @@ function empty(target,title,subtitle,action){
 }
 const chosenFiles=()=>state.mode==='single'?(state.singleApp?[state.singleApp]:[]):state.apps;
 const controlsLocked=()=>['connected','connecting'].includes(state.connection.status)||!!state.networkLock?.active||!!state.networkLock?.unknown;
+const serviceLabels={
+ openai:['OpenAI','ChatGPT · API · Sora'],claude:['Claude','Anthropic · Claude Code'],
+ spotify:['Spotify','Spotify · Spotify CDN'],youtube:['YouTube','Music · Googlevideo'],
+ telegram:['Telegram','Telegram Web · MTProto'],gemini:['Gemini','Google AI Studio · API'],
+ radiojavan:['Radio Javan','Radiojavan.com']
+};
+function renderSites(){
+ const show=state.mode==='sites',selected=state.sites||[];
+ $('site-panel').classList.toggle('hidden',!show);
+ for(const id of ['app-tools','app-filter','apps-list','apps-notice'])$(id).classList.toggle('hidden',show);
+ $('running-list').classList.toggle('hidden',show||runningApps===null);
+ if(!show)return;
+ $('site-count').textContent=selected.length.toLocaleString(state.language)+' / '+Object.keys(serviceLabels).length.toLocaleString(state.language);
+ const grid=$('site-grid');
+ if(!grid.children.length){
+  for(const [id,[name,caption]] of Object.entries(serviceLabels)){
+   const tile=el('label','site-tile'),meta=el('div','item-meta');
+   const input=el('input');input.type='checkbox';input.id='site-'+id;
+   input.setAttribute('aria-label',name);
+   meta.dir='ltr';meta.append(el('strong','',name),el('small','',caption));
+   input.addEventListener('change',async()=>{
+    const sites=Object.keys(serviceLabels).filter(key=>$('site-'+key).checked);
+    grid.inert=true;
+    try{await call('preferences',{sites});}finally{grid.inert=false;renderSites();}
+   });
+   const badge=el('span','site-icon',id==='radiojavan'?'RJ':name[0]);
+   tile.append(badge,meta,input);grid.append(tile);
+  }
+ }
+ for(const id of Object.keys(serviceLabels)){
+  $('site-'+id).checked=selected.includes(id);
+  $('site-'+id).disabled=controlsLocked();
+ }
+}
+async function chooseSites(){
+ if(await call('preferences',{mode:'sites'}))navigate('apps');
+}
 function quickApps(){
  const target=$('quick-app-list'),files=chosenFiles();
  target.replaceChildren();
  if(state.mode==='system'){target.textContent=t('systemModeSub');return;}
  const button=el('button','text-button');
- if(files.length){
+ if(state.mode==='sites'){
+  const names=(state.sites||[]).map(id=>serviceLabels[id]?.[0]).filter(Boolean);
+  button.append(iconElement('globe'),el('bdi','',names.join(' · ')||t('chooseSites')));
+  button.title=names.join(' · ');
+ }else if(files.length){
   const filename=files[0];
   button.append(appAvatar(filename),el('bdi','',filename.split('\\').pop()));
   if(files.length>1)button.append(el('span','count','+'+(files.length-1)));
@@ -73,9 +114,11 @@ function appRows(target){
  const single=state.mode==='single';
  const files=chosenFiles().filter(appMatches);
  $('app-search-count').textContent=files.length.toLocaleString(state.language);
- $('route-hint').textContent=t(single?'singleHint':state.mode==='system'?'systemHint':'listHint');
+ renderSites();
+ $('route-hint').textContent=t(state.mode==='sites'?'siteHint':single?'singleHint':state.mode==='system'?'systemHint':'listHint');
  $('add-app').querySelector('[data-i18n]').textContent=t(single?(state.singleApp?'changeApp':'chooseSingle'):'addApp');
  $('apps-mode').value=state.mode;
+ if(state.mode==='sites')return;
  if(!files.length){
   if(chosenFiles().length) empty(target,'noMatches','noMatchesSub');
   else if(state.mode!=='system') empty(target,single?'chooseSingle':'noApps','noAppsSub');
@@ -139,7 +182,7 @@ function renderUsage(){
  }
 }
 function renderRunningApps(){
- const target=$('running-list');if(runningApps===null)return;
+ const target=$('running-list');if(runningApps===null||state.mode==='sites')return;
  target.classList.remove('hidden');target.replaceChildren(el('h3','',t('runningApps')));
  if(!runningApps.length){target.append(el('p','muted',t('noRunning')));return;}
  const files=runningApps.filter(appMatches);
@@ -337,10 +380,11 @@ function render(){
  $('language').textContent=language==='fa'?'EN ⇄':'فا ⇄';$('profile-count').textContent=state.profiles.length.toLocaleString(language==='fa'?'fa-IR':'en-US');
  const status=state.connection.status;const active=status==='connected';const busy=status==='connecting';const locked=active||busy||state.networkLock?.active||state.networkLock?.unknown;
  $('orbital').className='connection-card '+status;
- for(const [id,key] of Object.entries({'apps-mode':'routing',language:'languageToggle',theme:'toggleTheme','close-import':'close','close-subscription':'close','win-close':'hideTray','win-max':'toggleMax','win-min':'minimize','kill-switch':'killSwitch'})){
+ for(const [id,key] of Object.entries({'apps-mode':'routing',language:'languageToggle',theme:'toggleTheme','close-import':'close','close-subscription':'close','win-close':'hideTray','win-max':'toggleMax','win-min':'minimize','kill-switch':'killSwitch','iran-direct':'iranDirect'})){
   $(id).setAttribute('aria-label',t(key));
  }
  $('status-title').textContent=t(status);$('status-caption').textContent=t(status+'Caption');$('connect-label').textContent=t(active?'disconnect':busy?'connecting':'connect');
+ if(state.mode==='sites'&&state.killSwitch&&!busy&&!active)$('status-caption').textContent=t('siteLockShort');
  const retrying=busy&&state.connection.retrying;
  if(retrying&&!render.retrying){
   $('retry-message').classList.remove('hidden');
@@ -367,6 +411,13 @@ function render(){
  $('network-lock-banner').classList.toggle('hidden',!protectedNetwork&&!lock.unknown);
  $('lock-banner-title').textContent=t(lock.unknown?'lockUnknown':lock.complete===false?'lockIncomplete':'lockArmed');
  $('restore-network').disabled=busy;$('kill-switch').checked=!!state.killSwitch;$('kill-switch').disabled=busy||active;
+ $('iran-direct').checked=!!state.iranDirect;
+ $('iran-direct').disabled=$('choose-sites').disabled=!!locked;
+ $('iran-source').textContent=state.iranDate?'IPverse · '+state.iranDate+' · '+state.iranCount.toLocaleString('en')+' CIDR':'';
+ $('site-warning').classList.toggle('hidden',!state.killSwitch);
+ $('lock-state').textContent=lock.unknown||lock.complete===false?t('lockUnknown'):lock.active?
+   [t(lock.mode==='system'?'lockedSystem':'lockedApps'),lock.filters+' WFP',lock.repaired?t('repaired'):''].filter(Boolean).join(' · '):
+   t(state.killSwitch?'lockPending':'lockOff');
  $('connection-error').classList.toggle('hidden',!state.connection.error);
  $('error-message').textContent=t(state.connection.error||'error');$('error-detail').textContent=state.connection.detail||t('operationFailed');
  $('copy-diagnostics').disabled=!state.connection.detail;
@@ -385,7 +436,7 @@ function render(){
  select.disabled=locked;
  const selected=state.profiles.find(p=>p.id===state.selectedId);$('profile-info').textContent=selected?.server||'WireGuard · VLESS · Shadowsocks · OpenVPN';
  $('profile-info').title=selected?.protocol==='wireguard'?(state.language==='fa'?'محدودهٔ AllowedIPs حفظ می‌شود؛ دسترسی کامل اینترنت به سرور بستگی دارد.':'AllowedIPs are preserved; full internet access depends on your server.'):(selected?.notes||[]).join('\n');
- for(const mode of ['single','apps','system']){
+ for(const mode of ['single','apps','sites','system']){
   const button=$('mode-'+mode);
   button.classList.toggle('selected',state.mode===mode);
   button.setAttribute('aria-pressed',String(state.mode===mode));
@@ -395,7 +446,7 @@ function render(){
  $('add-app').disabled=!!locked;
  $('running-apps').disabled=!!locked||$('running-apps').hasAttribute('aria-busy');
  document.querySelectorAll('.import-trigger').forEach(e=>e.disabled=!!locked);
- const listKey=JSON.stringify([state.apps,state.singleApp,state.mode,profileKey,!!locked]);
+ const listKey=JSON.stringify([state.apps,state.singleApp,state.mode,state.sites,profileKey,!!locked]);
  if(render.listKey!==listKey){
   render.listKey=listKey;
   quickApps();appRows($('apps-list'));renderRunningApps();renderProfiles();loadAppIcons();
@@ -418,6 +469,7 @@ function credentials(){return{username:$('vpn-username').value,password:$('vpn-p
 function clearImport(){$('profile-text').value='';$('vpn-username').value='';$('vpn-password').value='';}
 async function connect(){
  if(state.connection.status==='connected')await call('disconnect');
+ else if(state.mode==='sites'&&!state.sites?.length){navigate('apps');toast(t('selectSites'),true);}
  else if(state.mode==='single'&&!state.singleApp){navigate('apps');toast(t('selectSingle'),true);}
  else await call('connect');
 }
@@ -433,6 +485,9 @@ $('import-form').addEventListener('submit',async event=>{event.preventDefault();
  }
  $('paste-import').disabled=true;try{const result=await call('importText',$('profile-text').value,credentials());if(result)finishImport();}finally{$('paste-import').disabled=false;}});
 $('profile-select').addEventListener('change',e=>{if(e.target.value)call('selectProfile',e.target.value);});
+$('mode-sites').addEventListener('click',chooseSites);
+$('choose-sites').addEventListener('click',chooseSites);
+$('iran-direct').addEventListener('change',async e=>{if(!await call('preferences',{iranDirect:e.target.checked}))render();});
 $('mode-single').addEventListener('click',()=>call('preferences',{mode:'single'}));
 $('apps-mode').addEventListener('change',async event=>{if(!await call('preferences',{mode:event.target.value}))event.target.value=state.mode;});
 $('mode-apps').addEventListener('click',()=>call('preferences',{mode:'apps'}));$('mode-system').addEventListener('click',()=>call('preferences',{mode:'system'}));
@@ -448,7 +503,7 @@ $('running-apps').addEventListener('click',async()=>{
 });
 const setLanguage=language=>call('preferences',{language});const setTheme=()=>call('preferences',{theme:state.theme==='dark'?'light':'dark'});
 $('language').addEventListener('click',()=>setLanguage(state.language==='fa'?'en':'fa'));$('set-fa').addEventListener('click',()=>setLanguage('fa'));$('set-en').addEventListener('click',()=>setLanguage('en'));$('theme').addEventListener('click',setTheme);$('set-theme').addEventListener('click',setTheme);
-$('kill-switch').addEventListener('change',e=>call('preferences',{killSwitch:e.target.checked}));
+$('kill-switch').addEventListener('change',async e=>{if(!await call('preferences',{killSwitch:e.target.checked}))render();});
 $('open-shortcuts').addEventListener('click',async()=>{if(await call('openShortcuts'))toast(t('pinHint'));});
 $('restore-network').addEventListener('click',()=>call('restoreNetwork'));
 $('copy-diagnostics').addEventListener('click',async()=>{if(await call('copyDiagnostics'))toast(t('diagnosticsCopied'));});

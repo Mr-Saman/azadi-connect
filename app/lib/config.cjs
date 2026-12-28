@@ -2,13 +2,15 @@
 const path = require('node:path');
 const { isIP } = require('node:net');
 const { AppError } = require('./errors.cjs');
+const {siteRules}=require('./sites.cjs');
+const iran=require('../data/iran.json');
 function normalizeApp(value) {
   if (typeof value !== 'string' || value.length > 1000 || !path.win32.isAbsolute(value) || !/^[a-z]:\\/i.test(value) || !/\.exe$/i.test(value) || /[\x00-\x1f]/.test(value)) throw new AppError('invalidApp');
   return path.win32.normalize(value);
 }
 function buildConfig(profile, options, controller) {
   if (!profile?.endpoint?.type) throw new AppError('invalidProfile');
-  if (!['apps','system'].includes(options.mode)) throw new AppError('invalidMode');
+  if (!['apps','system','sites'].includes(options.mode)) throw new AppError('invalidMode');
   const apps = [...new Set((options.apps || []).map(normalizeApp))];
   if (options.mode === 'apps' && !apps.length) throw new AppError('selectApps');
   const endpoint = structuredClone(profile.endpoint); endpoint.tag = 'vpn';
@@ -21,9 +23,14 @@ function buildConfig(profile, options, controller) {
   }
   const isEndpoint = ['wireguard','openvpn-client'].includes(endpoint.type);
   const system = options.mode === 'system';
-  const rules = system ? [{ port: 53, action: 'hijack-dns' }] : [];
+  const sites = options.mode==='sites' ? siteRules(options.sites) : null;
+  const interceptDns=system||!!sites;
+  const rules = interceptDns ? [{ port: 53, action: 'hijack-dns' }] : [];
+  // Route the actual TUN destination, even when SNI or the process is selected.
+  if(options.iranDirect===true)rules.push({ip_cidr:[...iran.ipv4,...iran.ipv6],action:'route',outbound:'direct'});
+  if(sites)rules.push(...sites.rules);
   if (options.single) {
-    if (system || apps.length!==1) throw new AppError('selectSingle');
+    if (interceptDns || apps.length!==1) throw new AppError('selectSingle');
     // sing-box's process_path map compares case-sensitively even on Windows.
     // RE2 quotes every literal path character, with both ends anchored.
     const literal=apps[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -37,7 +44,7 @@ function buildConfig(profile, options, controller) {
   const config = {
     log: { level: 'warn', timestamp: false },
     dns: {
-      servers: system ? [
+      servers: interceptDns ? [
         // Modern DNS transports dial directly by default. An explicit detour to
         // an empty direct outbound is rejected at runtime by sing-box 1.14.
         { type: 'udp', tag: 'bootstrap', server: '1.1.1.1', server_port: 53 },
@@ -49,7 +56,7 @@ function buildConfig(profile, options, controller) {
       address: ['172.29.215.1/30','fd72:98c4:51af::1/126'], mtu: 1400,
       // Shared Windows DNS must remain on LAN/Wi-Fi in app mode. strict_route
       // would block non-TUN DNS; default dns_mode would replace adapter DNS.
-      auto_route: true, strict_route: system, dns_mode: system ? 'hijack' : 'disabled', stack: 'mixed' }],
+      auto_route: true, strict_route: interceptDns, dns_mode: interceptDns ? 'hijack' : 'disabled', stack: 'mixed' }],
     outbounds: [{ type: 'direct', tag: 'direct' },
       // A non-empty direct dialer selects sing-box's client bind, avoiding the
       // standard WireGuard bind's unnecessary udp6 socket on IPv4 servers.
@@ -61,7 +68,11 @@ function buildConfig(profile, options, controller) {
       access_control_allow_origin: ['http://azadi.invalid'], access_control_allow_private_network: false } }
   };
   if (isEndpoint) config.endpoints = [endpoint];
-  if (system && profile.dns?.length && isIP(profile.dns[0])) config.dns.servers[1] = { type: 'udp', tag: 'secure-dns', server: profile.dns[0], server_port: 53, detour: 'vpn' };
+  if(sites){
+    config.dns.rules=[{domain_suffix:sites.domains,action:'route',server:'secure-dns'}];
+    config.dns.reverse_mapping=true;
+  }
+  if (interceptDns && profile.dns?.length && isIP(profile.dns[0])) config.dns.servers[1] = { type: 'udp', tag: 'secure-dns', server: profile.dns[0], server_port: 53, detour: 'vpn' };
   return config;
 }
 module.exports = { buildConfig, normalizeApp };

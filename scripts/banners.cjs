@@ -28,7 +28,7 @@ const {startUiServer}=require('../tests/ui/server.cjs');
     span{background:#ffffff19;padding:10px 18px;border-bottom:3px solid #6be7dc}
     span:nth-child(2){border-color:#ffce90}
     </style>
-    <img class="art" src="alborz.svg">
+    <img class="art" src="damavand.svg">
     <main>
      <header><img src="icon.svg">${fa?'آزادی کانکت':'Azadi Connect'}</header>
      <h1>${fa?'VPN فقط برای یک برنامه':'VPN for one app.'}</h1>

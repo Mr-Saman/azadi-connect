@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="300" viewBox="0 0 820 300" fill="none">
+  <title>دماوند از دشت شقایق‌های لار · Mount Damavand</title>
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff5c3"/><stop offset="1" stop-color="#ff9072"/>
+    </linearGradient>
+    <linearGradient id="snow" x2=".24" y2="1">
+      <stop stop-color="#fff"/><stop offset=".48" stop-color="#bcdeff"/><stop offset="1" stop-color="#5a98e9"/>
+    </linearGradient>
+    <linearGradient id="ice" x2=".3" y2="1">
+      <stop stop-color="#7cbeff"/><stop offset=".55" stop-color="#407bdb"/><stop offset="1" stop-color="#203b93"/>
+    </linearGradient>
+    <linearGradient id="meadow" x2="0" y2="1">
+      <stop stop-color="#0b466d"/><stop offset="1" stop-color="#091d52"/>
+    </linearGradient>
+    <g id="poppy">
+      <path d="M0 0Q-4 9 2 22M0 14L-7 9M-1 10L4 5" stroke="#24748a" stroke-width="1.5"/>
+      <path fill="#ff5c65" d="M0 1Q-7-1-6-7L-1-6Q1-10 5-7Q6-1 0 1"/>
+      <path fill="#bf244a" d="M0 1L-2-4 0-3 3-5Q3-1 0 1"/>
+    </g>
+    <g id="patch">
+      <use href="#poppy" transform="translate(0 6) scale(.66)"/>
+      <use href="#poppy" transform="translate(9 0) rotate(12)"/>
+      <use href="#poppy" transform="translate(21 9) scale(.58)"/>
+      <use href="#poppy" transform="translate(42 4) rotate(-17) scale(.83)"/>
+    </g>
+    <path id="star" d="M0-5Q0 0 4 0Q0 0 0 5Q0 0-4 0Q0 0 0-5" fill="#fff"/>
+  </defs>
+  <g fill="#ccf6ff">
+    <circle cx="406" cy="51" r="1.4"/><circle cx="626" cy="46" r="1.4"/><circle cx="745" cy="123" r="1.3"/><circle cx="260" cy="105" r="1.6"/>
+    <use href="#star" x="330" y="75"/><use href="#star" x="701" y="71"/><use href="#star" x="513" y="22"/>
+  </g>
+  <circle cx="606" cy="143" r="110" fill="#d0edff" opacity=".09"/>
+  <circle cx="606" cy="143" r="94" fill="#ffffdc" opacity=".14"/>
+  <circle cx="606" cy="143" r="76" fill="url(#sun)"/>
+  <path fill="#fff3db" opacity=".7" d="M565 115l74-6 12-6 32 6 67 6zm59 16 79-2-11 5h-42zM231 151l91-5 23-10 42 9 60 6zM740 97l60-5 20-8v13z"/>
+  <path fill="#79b5f2" d="M90 300l131-93 37-6 47-31 31 16 24-14 43 27 147-18 83 21 55-32 19 6 48-30 20 7 28-23 17 10v160"/>
+  <path fill="#3c74c6" d="M554 246l134-76-13 22 32-16 48-30-13 23 33-16 28-23 17 10v160zM305 170l-11 21-55 44 124-37z"/>
+  <!-- The summit crater and a westward trail of volcanic steam. -->
+  <path fill="#e1faff" opacity=".48" d="M508 79c11-19-22-12-29-22s-30 2-38-9-19-8-35-16c11 12 27 7 32 19s23 4 35 13 27 2 35 15"/>
+  <path fill="url(#snow)" d="M98 300l154-69 79-30 46-26 39-27 30-28 15-10 20-24 13-9 12-4 9 3 8-1 15 14 11 17 19 18 10 14 33 25 25 17 42 20 19 14 93 41 30 45z"/>
+  <path fill="url(#ice)" d="M506 73l9 3 8-1 15 14 11 17 19 18 10 14 33 25 25 17 42 20 19 14 93 41 30 45H225l105-68 61-28 49-46 17-11 27-40 9-11z"/>
+  <!-- Deep radial gullies, snowfields and exposed ribs. -->
+  <path fill="#204399" d="M506 89l-16 55-32 51-51 49 25-42 26-23 29-48zm5 13 4 44-17 68-28 32 18-51 17-42zm13 4 10 56 35 63 18 10-18-32-24-41zm18 12 53 73 79 42-38-30-39-22zM461 143l-48 61-75 34 49-39 24-8z"/>
+  <path fill="url(#snow)" d="M506 73l-12 4-13 9-20 24-15 10-30 28-39 27-46 26 81-38 33-27-23 30-41 31 54-28 13-19 22-18-7 15-24 25-12 22 48-53 20-35-10 39-19 32 27-32 9-37 5-12-6 46 10-23 2-22 8 21 3 24 6-7 23 43-5-26-20-45 21 26 17 11-11-17 23 11-10-14-19-18-11-17-15-14-8 1z"/>
+  <path fill="#fff" d="M506 73l-12 4-13 9-20 24-15 10-30 28 37-22 28-26-9 21 19-25-3 12 12-13z"/>
+  <path fill="#8bbaf0" d="M506 73l9 3 8-1 15 14 11 17 19 18 10 14-29-25-11-6-13-19 5 16-14-20-1 13-6-12-9 10z"/>
+  <path fill="#a3d8ff" d="M465 105l16-19 13-9-11 12-7 4zm9 15-13 9-18 18 12-19zm27 26-8 30-42 48 36-51zm14-3 10 28-2 17 12 24-8-6-9-31zm32-20 36 42 54 28-49-32zM342 207l42-16-26 18-60 19z"/>
+  <path fill="#2c6fc3" d="M0 300l113-44 66-12 72-35 33 2 32-11 112 56 92 44"/>
+  <path fill="#153d82" d="M0 300l210-31 106-69-27 36 48-8 124 72"/>
+  <path fill="#123476" d="M820 175l-61 7-68 40-48-2-74 29-153 51h404"/>
+  <path fill="#225898" d="M820 175l-61 7-68 40-48-2-74 29 90-18 26 5 59-25z"/>
+  <path fill="#0c305f" d="M70 300l230-42 76-25 43-5 53 24 70 15 121 33"/>
+  <path fill="#448bc6" d="M480 264l64-12 28-1-24 6 65 4-90 12 22-7z"/>
+  <path fill="url(#meadow)" d="M820 218q-95 34-156 39t-135 21l-97-15-102 5-134 32h624"/>
+  <g>
+    <use href="#patch" transform="translate(737 256) scale(.68)"/><use href="#patch" transform="translate(673 270) scale(.56)"/>
+    <use href="#patch" transform="translate(760 268) scale(1.3)"/><use href="#patch" transform="translate(704 283)"/>
+    <use href="#patch" transform="translate(628 290) scale(.75)"/><use href="#patch" transform="translate(555 295) scale(.49)"/>
+    <use href="#patch" transform="translate(405 277) scale(.52)"/><use href="#patch" transform="translate(360 291)"/>
+  </g>
+  <path d="M359 101l8 3 6-7m8 17 6 2 4-5m-51-23 6 3 5-6" stroke="#11296a" stroke-width="2" stroke-linecap="round"/>
+</svg>

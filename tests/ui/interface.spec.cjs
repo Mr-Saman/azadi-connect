@@ -56,6 +56,9 @@ test('Kill Switch is optional and changing the preference alone does not claim a
  await page.locator('#kill-switch').check();
  await expect(page.locator('#kill-switch')).toBeChecked();
  await expect(page.locator('#network-lock-banner')).toBeHidden();
+ const iran=require('../../app/data/iran.json');
+ await page.evaluate(data=>window.pushState(data),{iranDate:iran.date,iranCount:iran.ipv4.length+iran.ipv6.length});
+ await page.locator('#kill-switch').evaluate(el=>el.scrollIntoView({block:'center'}));
  await page.screenshot({animations:'disabled',path:path.join(screenshots,'kill-switch.png')});
 });
 test('engine details stay visible as text and persistent protection has explicit recovery',async({page})=>{
@@ -328,4 +331,55 @@ test('subscription URLs in ordinary import require explicit confirmation and sho
  await expect(page.locator('#subscription-error')).toContainText('دریافت اشتراک');
  await page.keyboard.press('Escape');
  await expect(page.locator('#group-url')).toHaveValue('');
+});
+
+test('Iran switch, independent site selection, lock scope and saved choices',async({page})=>{
+ await page.evaluate(()=>window.pushState({iranDate:'2026-12-28',iranCount:2798}));
+ await page.locator('[data-page=settings]').click();
+ await expect(page.locator('#iran-direct')).not.toBeChecked();
+ await expect(page.locator('#iran-source')).toContainText('2,798');
+ await page.locator('#iran-direct').check();
+ await page.locator('#choose-sites').click();
+ await expect(page.locator('#apps-mode')).toHaveValue('sites');
+ await expect(page.locator('#site-grid input')).toHaveCount(7);
+ await expect(page.locator('#app-search')).toBeHidden();
+ await page.locator('[data-page=profiles]').click();
+ await expect(page.locator('#profile-search')).toBeVisible();
+ await page.locator('[data-page=apps]').click();
+ await expect(page.locator('#add-app')).toBeHidden();
+ await page.locator('#site-openai').check();
+ await page.locator('#site-youtube').check();
+ await page.locator('#site-radiojavan').check();
+ await page.locator('#site-youtube').uncheck();
+ await expect(page.locator('#site-grid input:checked')).toHaveCount(2);
+ await page.screenshot({path:path.join(screenshots,'services-fa.png'),animations:'disabled'});
+ await page.locator('#apps-mode').selectOption('apps');
+ await expect(page.locator('#site-panel')).toBeHidden();
+ await expect(page.locator('#add-app')).toBeVisible();
+ await page.locator('[data-page=dashboard]').click();
+ await page.locator('#mode-sites').click();
+ await expect(page.locator('#site-radiojavan')).toBeChecked();
+ await page.locator('[data-page=dashboard]').click();
+ await expect(page.locator('#quick-app-list')).toHaveText('OpenAI · Radio Javan');
+ await page.locator('#language').click();
+ await page.locator('[data-page=settings]').click();
+ await expect(page.locator('#iran-direct')).toBeChecked();
+ await page.locator('#kill-switch').check();
+ await page.locator('[data-page=apps]').click();
+ await expect(page.locator('#site-warning')).toContainText('system-wide');
+ await page.evaluate(()=>window.pushState({networkLock:{active:true,mode:'system',complete:true,filters:28,repaired:true}}));
+ await expect(page.locator('#site-openai')).toBeDisabled();
+ await expect(page.locator('#iran-direct')).toBeDisabled();
+ await expect(page.locator('#lock-state')).toContainText('28 WFP');
+ await expect(page.locator('#lock-state')).toContainText('Filters repaired');
+});
+test('empty services mode never starts a whole-system connection',async({page})=>{
+ await page.setViewportSize({width:980,height:740});
+ await page.locator('#mode-sites').click();
+ await page.locator('[data-page=dashboard]').click();
+ await page.locator('#connect').click();
+ await expect(page.locator('#site-panel')).toBeVisible();
+ await expect(page.locator('#toast')).toContainText('سرویس');
+ await expect(page.locator('#site-grid input:checked')).toHaveCount(0);
+ expect(await page.evaluate(()=>document.querySelector('#workspace-content').scrollWidth<=document.querySelector('#workspace-content').clientWidth)).toBeTruthy();
 });

@@ -116,7 +116,7 @@ h2 {font-size:clamp(30px,4.7vh,54px);font-weight:600;letter-spacing:-.04em;line-
 .profile-info {font-size:12px}
 .profile-card .text-button {align-self:flex-start}
 .modes,#periods {grid-template-columns:repeat(3,minmax(0,1fr))}
-.modes {gap:6px}
+.modes {gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .mode-option {position:relative;flex-direction:column;gap:6px;background:var(--raised);min-height:clamp(65px,8.75vh,92px);border:1px solid transparent;border-radius:3px}
 .mode-option strong {font-size:12px;font-weight:550}
 .mode-option.selected,.mode-option.selected:hover:not(:disabled) {background:var(--action);color:white}
@@ -161,11 +161,11 @@ footer {min-height:clamp(40px,6vh,64px);font-size:11px;color:var(--muted);flex-s
 pre {direction:ltr;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;background:var(--bg);padding:10px;max-height:160px;overflow:auto}
 .setting-row p {max-width:62ch}
 .settings-grid .notice {margin-bottom:10px}
-#kill-switch {appearance:none;width:48px;height:26px;cursor:pointer;background:var(--bg);padding:3px;border-radius:16px;flex-shrink:0}
-#kill-switch:before {content:'';display:block;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:transform .23s}
-#kill-switch:checked {background:var(--action)}
-#kill-switch:checked:before {transform:translateX(22px);background:white}
-[dir=rtl] #kill-switch:checked:before {transform:translateX(-22px)}
+input[role=switch] {appearance:none;width:48px;height:26px;cursor:pointer;background:var(--bg);padding:3px;border-radius:16px;flex-shrink:0}
+input[role=switch]:before {content:'';display:block;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:transform .23s}
+input[role=switch]:checked {background:var(--action)}
+input[role=switch]:checked:before {transform:translateX(22px);background:white}
+[dir=rtl] input[role=switch]:checked:before {transform:translateX(-22px)}
 .about {font-size:12px;color:var(--muted);padding:14px 8px}
 #update-status {color:var(--blue);font-size:13px}
 .period {color:var(--accent)}
@@ -236,7 +236,7 @@ html[lang=fa] :is(h1,h2,.nav-label,.state-badge,.brand strong) {letter-spacing:n
  animation:glow 4s ease-in-out infinite alternate;
 }
 .launch-art {
- background:url(assets/alborz.svg) right bottom / auto 55% no-repeat;
+ background:url(assets/damavand.svg) right bottom / auto 55% no-repeat;
  opacity:.54;mask-image:linear-gradient(to top,#000 5%,transparent 55%);
  animation:rise 1.65s cubic-bezier(.15,.65,.25,1);
 }
@@ -268,7 +268,7 @@ html[lang=fa] :is(h1,h2,.nav-label,.state-badge,.brand strong) {letter-spacing:n
 }
 .library-hero::before {
  content:'';position:absolute;inset:0;z-index:-1;
- background:url(assets/alborz.svg) right bottom / auto 110% no-repeat;
+ background:url(assets/damavand.svg) right bottom / auto 110% no-repeat;
  mask-image:linear-gradient(to left,#000,transparent 58%);
 }
 [dir=rtl] .library-hero::before {transform:scaleX(-1)}
@@ -328,3 +328,21 @@ html[dir=ltr] :is(#profile-headline,.server-meta bdi) {text-align:left}
 #subscription-error:empty {display:none}
 #retry-message {position:fixed;bottom:52px;inset-inline-end:24px;z-index:3;max-width:415px;background:var(--raised);color:var(--text);border-inline-start:4px solid var(--warn);padding:16px;box-shadow:0 10px 24px #0003;animation:enter .2s ease-out}
 #retry-message svg {color:var(--warn)}
+
+/* Service routing */
+#site-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(282px,1fr));gap:10px;margin:16px 0}
+.site-tile {display:flex;align-items:center;gap:14px;padding:17px;background:var(--raised);border:1px solid transparent;cursor:pointer;transition:background .18s,border-color .18s}
+.site-tile:hover,.site-tile:focus-within {border-color:var(--blue)}
+.site-tile:has(:checked) {background:color-mix(in srgb,var(--action) 22%,var(--panel));border-color:var(--blue)}
+.site-tile:has(:disabled) {cursor:default;opacity:.72}
+.site-tile input {width:20px;height:20px;accent-color:var(--action);cursor:inherit}
+.site-tile .item-meta {text-align:left}
+.site-icon {display:grid;place-items:center;width:42px;height:42px;background:var(--accent,var(--mint));color:#0a1a39;font:750 19px Inter}
+.site-tile:nth-child(2) {--accent:#ffa97c}
+.site-tile:nth-child(3) {--accent:#71e797}
+.site-tile:nth-child(4),.site-tile:nth-child(7) {--accent:#ff8b99}
+.site-tile:nth-child(5) {--accent:#6bcfff}
+.site-tile:nth-child(6) {--accent:#c5abff}
+#site-warning {margin-top:10px}
+#iran-source,#lock-state {color:var(--blue);display:inline-block;margin-top:3px}
+@media (max-width:1080px){html[lang=en] .mode-option strong {font-size:11px}}

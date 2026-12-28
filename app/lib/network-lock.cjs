@@ -7,7 +7,11 @@ const {promisify}=require('node:util');
 const {AppError}=require('./errors.cjs');
 const {normalizeApp}=require('./config.cjs');
 const exec=promisify(execFile);
+// WFP cannot classify a hostname on a new socket. In sites mode require
+// traffic to enter the TUN and let the permitted core choose the outbound.
+const scope=mode=>mode==='sites'?'system':mode;
 function encodePolicy(mode,apps=[]) {
+  mode=scope(mode);
   if(!['apps','system'].includes(mode))throw new AppError('invalidMode');
   if(mode==='apps'&&!apps.length)throw new AppError('selectApps');
   if(apps.length>500)throw new AppError('invalidApp');
@@ -46,23 +50,49 @@ class NetworkLock {
     try {
       await fs.writeFile(filename,encodePolicy(options.mode,options.apps),{mode:0o600,flag:'wx'});
       await this.invoke('arm',[filename]);await this.refresh();
-      if(!this.state.active||!this.state.complete)throw new AppError('killSwitchFailed','network-lock: incomplete policy');
+      if(!this.state.active||!this.state.complete||this.state.mode!==scope(options.mode))throw new AppError('killSwitchFailed','network-lock: incomplete policy');
       return this.state;
     } catch(e) {
       this.state={...this.state,unknown:true};
       throw e;
     } finally {await fs.unlink(filename).catch(()=>{});}
   }
+  async verify(options) {
+    // Don't publish an inactive intermediate state during atomic repair.
+    try {
+      const current=await this.invoke('status');
+      if(current.active && current.mode!==scope(options.mode))throw new AppError('killSwitchFailed');
+      if(!current.active || !current.complete || current.filters!==this.state.filters){
+        await this.arm(options);
+        this.state.repaired=true;
+      }else this.state={...current,repaired:!!this.state.repaired};
+    } catch {
+      this.state={...this.state,unknown:true};
+      throw new AppError('killSwitchFailed');
+    }
+    return this.state;
+  }
   async refreshForStartup(options) {
     await this.refresh();
     // Atomically replace old app policies (including their global DNS block)
     // with this version's exact app scope. Never briefly unlock the apps.
+    if(this.state.active && this.state.mode!==scope(options.mode))throw new AppError('killSwitchFailed');
+    if(this.state.active && this.state.mode==='system'&&!this.state.complete)await this.arm(options);
     if(this.state.active && this.state.mode==='apps') {
-      if(options.mode!=='apps')throw new AppError('killSwitchFailed');
       await this.arm({mode:'apps',apps:options.apps});
     }
     return this.state;
   }
-  async unlock() {await this.invoke('unlock');return await this.refresh();}
+  async unlock() {
+    try {
+      await this.invoke('unlock');
+      await this.refresh();
+      if(this.state.active || this.state.filters!==0)throw new AppError('killSwitchFailed');
+      return this.state;
+    } catch(e) {
+      this.state={...this.state,unknown:true};
+      throw e;
+    }
+  }
 }
 module.exports={NetworkLock,encodePolicy};

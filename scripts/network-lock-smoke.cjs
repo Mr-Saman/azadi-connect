@@ -7,7 +7,7 @@ const {spawn,execFile}=require('node:child_process');
 const {promisify}=require('node:util');
 const exec=promisify(execFile);
 const {freePort}=require('../app/lib/engine.cjs');
-const {encodePolicy}=require('../app/lib/network-lock.cjs');
+const {NetworkLock,encodePolicy}=require('../app/lib/network-lock.cjs');
 if(process.platform!=='win32'||!process.env.GITHUB_ACTIONS||!process.env.RUNNER_TEMP)throw Error('Disposable Windows GitHub runner required');
 const root=path.resolve(__dirname,'..'),core=path.join(root,'resources/core');
 const helper=path.join(core,'network-lock.exe'),guardian=path.join(core,'guardian.exe'),binary=path.join(core,'sing-box.exe');
@@ -105,6 +105,17 @@ async function throughCore(port) {
    assert.equal(await probe(other),false,'System mode allowed direct fixture traffic');
    assert.ok(await throughCore(proxyPort),'Engine exception or loopback control was blocked');
    console.log('PASS full-system physical block and engine-only transport exception');
+   const watchdog=new NetworkLock(core,directory);
+   await watchdog.refresh();
+   await invoke('unlock'); // simulate the loss of our filters outside the UI
+   assert.equal((await invoke('status')).active,false);
+   const repaired=await watchdog.verify({mode:'sites',apps:[]});
+   assert.ok(repaired.active&&repaired.complete&&repaired.repaired&&repaired.mode==='system');
+   assert.equal(await probe(other),false,'Repaired site-mode lock failed to block physical traffic');
+   assert.ok(await throughCore(proxyPort),'Repaired lock broke the core exception');
+   await watchdog.unlock();
+   assert.equal(watchdog.state.active,false);
+   console.log('PASS site-mode WFP repair after policy loss and verified recovery');
  }catch(e){console.error('Native network test failed: '+e.message+'\nCore log:\n'+coreLogs);throw e;}finally{
    if(ownsPolicy){await invoke('uninstall');assert.equal((await invoke('status')).active,false);}
    await stop();

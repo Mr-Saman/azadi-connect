@@ -16,10 +16,10 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
  const executable=process.env.AZADI_TEST_CORE || path.join(__dirname,'../resources/core',process.platform==='win32'?'sing-box.exe':'sing-box');
  const key=Buffer.alloc(32,1).toString('base64');
  try{
-  for(const dns of ['', 'DNS=10.254.254.1'])for(const mode of ['apps','single','system']){
+  for(const dns of ['', 'DNS=10.254.254.1'])for(const mode of ['apps','single','system','sites']){
    const profile=importProfiles(`[Interface]\nPrivateKey=${key}\nAddress=10.254.254.2/32\n${dns}\n[Peer]\nPublicKey=${key}\nEndpoint=127.0.0.1:9\nAllowedIPs=0.0.0.0/0,::/0`)[0];
    const port=await freePort(),secret='synthetic-startup-test-only';
-   const config=buildConfig(profile,{mode:mode==='single'?'apps':mode,single:mode==='single',apps:['C:\\Example\\example.exe']},{port,secret});
+   const config=buildConfig(profile,{mode:mode==='single'?'apps':mode,single:mode==='single',iranDirect:true,sites:['openai','telegram','radiojavan'],apps:['C:\\Example\\example.exe']},{port,secret});
    // Preserve every production DNS server, detour and routing rule. Only omit
    // the privileged TUN device and interface binding; no host routes or system
    // DNS are changed. Windows TUN traffic is tested separately by CI.
@@ -40,7 +40,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
     const response=await fetch(`http://127.0.0.1:${port}/proxies`,{headers:{Authorization:`Bearer ${secret}`},signal:AbortSignal.timeout(2000)});
     assert.ok(response.ok);assert.ok((await response.json()).proxies?.vpn);
     assert.doesNotMatch(logs,/FATAL|deprecated|empty direct outbound/i);
-    console.log(`PASS generated startup and DNS · ${mode} · ${mode!=='system'?'native DNS'+(dns?' (profile DNS ignored)':''):dns?'profile DNS':'TLS DNS'}`);
+    console.log(`PASS generated startup and DNS · ${mode} · ${!['sites','system'].includes(mode)?'native DNS'+(dns?' (profile DNS ignored)':''):dns?'profile DNS':'TLS DNS'}`);
    }finally{
     if(child.exitCode===null)child.kill();
     const timer=setTimeout(()=>child.kill('SIGKILL'),2000);

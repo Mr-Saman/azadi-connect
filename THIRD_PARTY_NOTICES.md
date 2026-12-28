@@ -24,3 +24,8 @@ The native guardian is Azadi Connect code and is included in this repository und
 فونت‌ها، موتور شبکه و Electron متعلق به سازندگان مستقل خود هستند. عبارت «تولیدشده با ChatGPT» دربارهٔ کد برنامه و مستندات این مخزن است؛ حقوق و مجوز وابستگی‌های بالا محفوظ است.
 
 The v0.1.0 release also provides `Wintun-LICENSE.txt` beside the installer as accompanying third-party redistribution terms. Future source builds include this license in the application package as well.
+
+## Routing data
+
+- [IPverse geo-ip-blocks](https://github.com/ipverse/geo-ip-blocks), CC0 1.0. The bundled Iran snapshot includes the upstream revision and SHA-256.
+- Service domain selections adapted from [domain-list-community](https://github.com/v2fly/domain-list-community), [MIT](licenses/domain-list-community-MIT.txt). Telegram network prefixes cross-checked against the [MetaCubeX country and service data](https://github.com/MetaCubeX/meta-rules-dat/blob/meta/geo/geoip/telegram.list).

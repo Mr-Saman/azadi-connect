@@ -94,10 +94,10 @@ test('startup migrates an existing app policy atomically without unlocking it',a
  assert.deepEqual(calls,[{mode:'apps',apps:['C:\\Apps\\selected.exe']}]);
 });
 test('startup leaves inactive and system-wide policies untouched',async()=>{
- for(const state of [{active:false},{active:true,mode:'system'}]){
+ for(const state of [{active:false},{active:true,mode:'system',complete:true}]){
   const lock=new NetworkLock('unused','unused');lock.refresh=async()=>{lock.state=state;return state;};
   lock.arm=async()=>assert.fail('Unexpected policy replacement');
-  assert.equal(await lock.refreshForStartup({mode:'apps',apps:[]}),state);
+  assert.equal(await lock.refreshForStartup({mode:'system',apps:[]}),state);
  }
 });
 test('scope mismatch does not silently release an existing app policy',async()=>{
@@ -158,4 +158,34 @@ test('integrity and invalid routing failures never retry',async t=>{
  const states=[];engine.on('state',s=>states.push(s));
  await assert.rejects(engine.connect(profile,{mode:'apps',apps:[]}),{code:'selectApps'});
  assert.ok(!states.some(s=>s.retrying));
+});
+
+test('site lock uses system WFP and repairs missing filters without unlocking',async()=>{
+ assert.deepEqual(encodePolicy('sites'),encodePolicy('system'));
+ const lock=new NetworkLock('unused','unused'),requested={mode:'sites',apps:[]};
+ const good={active:true,complete:true,mode:'system',filters:28};
+ lock.state={...good};
+ const calls=[];
+ lock.arm=async options=>{calls.push(options);lock.state={...good};};
+ for(const status of [good,{...good,complete:false},{...good,filters:24},{active:false,filters:0}]){
+  lock.invoke=async cmd=>{assert.equal(cmd,'status');return status;};
+  await lock.verify(requested);
+ }
+ assert.deepEqual(calls,[requested,requested,requested]);
+ assert.equal(lock.state.repaired,true);
+ lock.invoke=async()=>{throw Error('service failed');};
+ await assert.rejects(lock.verify(requested),{code:'killSwitchFailed'});
+ assert.ok(lock.state.unknown);
+ lock.invoke=async()=>good;
+ assert.ok(!(await lock.verify(requested)).unknown);
+});
+test('a different active scope is never silently weakened, and recovery verifies removal',async()=>{
+ const lock=new NetworkLock('unused','unused');
+ lock.refresh=async()=>lock.state={active:true,complete:true,mode:'system',filters:28};
+ lock.invoke=async()=>lock.refresh();
+ lock.arm=async()=>assert.fail('wrong scope');
+ await assert.rejects(lock.refreshForStartup({mode:'apps'}),{code:'killSwitchFailed'});
+ await assert.rejects(lock.verify({mode:'apps'}),{code:'killSwitchFailed'});
+ await assert.rejects(lock.unlock(),{code:'killSwitchFailed'});
+ assert.ok(lock.state.unknown);
 });

@@ -6,6 +6,7 @@ const { pathToFileURL } = require('node:url');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { Vault, systemExe } = require('./lib/vault.cjs');
+const iran=require('./data/iran.json');
 const { NetworkLock } = require('./lib/network-lock.cjs');
 const { Engine } = require('./lib/engine.cjs');
 const { importProfiles, MAX_IMPORT } = require('./lib/importers.cjs');
@@ -51,6 +52,7 @@ function snapshot() {
   return { version:app.getVersion(), startupCheck:app.isPackaged&&process.platform==='win32', platform:process.platform, disconnectAt:sessionTimer.deadline, update:updater?.state,
     subscriptions:subscriptions?.summary()||[],
     profiles:data.profiles.map(p=>({id:p.id,groupId:p.groupId,name:p.name,protocol:p.protocol,notes:p.notes,server:p.endpoint.server || p.endpoint.peers?.[0]?.address || p.endpoint.servers?.[0]?.server || ''})),
+    sites:data.sites||[], iranDirect:!!data.iranDirect, iranDate:iran.date, iranCount:iran.ipv4.length+iran.ipv6.length,
     apps:data.apps, singleApp:data.singleApp, usage:usage.summary(), selectedId:data.selectedId, mode:data.mode, language:data.language, theme:data.theme || 'dark',
     killSwitch:!!data.killSwitch, networkLock:{...networkLock.state}, connection:{...engine.state}, encryption:safeStorage.isEncryptionAvailable(), coreVersion:'1.14.3' };
 }
@@ -83,12 +85,29 @@ function handler(name, fn, mutation = false) {
     const task=writeQueue.then(execute,execute); writeQueue=task.then(()=>{}); return task;
   });
 }
+let checkingLock=false;
+function checkLock(){
+  const required=()=>!quitting&&data.killSwitch&&engine.state.status==='connected';
+  if(checkingLock||!required())return;
+  checkingLock=true;
+  // Serialize with connect, disconnect and explicit recovery. A delayed tick
+  // must never reinstall filters after the user has restored the network.
+  writeQueue=writeQueue.then(async()=>{
+    if(!required())return;
+    await networkLock.verify(routing(data));
+  }).catch(()=>{
+    // Keep the tunnel up if WFP is unavailable. Closing it could expose
+    // traffic. Show an unverified state until a successful check or recovery.
+    networkLock.state={...networkLock.state,unknown:true};
+  }).finally(()=>{checkingLock=false;notify();});
+}
 function queueRecovery() {
   const task=writeQueue.then(restoreNetwork);
   writeQueue=task.catch(e=>dialog.showErrorBox('Azadi Connect','Internet recovery failed / بازیابی انجام نشد\n'+(e instanceof AppError?e.message:'operationFailed')));
 }
 async function restoreNetwork() {
-  await engine?.stop(); await networkLock.unlock();
+  await engine?.stop();
+  try {await networkLock.unlock();} catch(e){if(data)notify();throw e;}
   if(data){data.killSwitch=false;notify();return save();}
 }
 async function importRaw(raw,name,credentials) {
@@ -171,8 +190,10 @@ function wireHandlers() {
   });
   handler('preferences',async changes=>{
     validatePreferences(changes);
-    if(changes.mode!==undefined||changes.killSwitch===true)idle();
+    if(changes.mode!==undefined||changes.killSwitch===true||changes.iranDirect!==undefined||changes.sites!==undefined)idle();
     if(changes.killSwitch!==undefined){if(typeof changes.killSwitch!=='boolean')throw new AppError('operationFailed');if(changes.killSwitch){idle();data.killSwitch=true;}else{await restoreNetwork();}}
+    if(changes.sites!==undefined)data.sites=changes.sites;
+    if(changes.iranDirect!==undefined)data.iranDirect=changes.iranDirect;
     if(changes.mode!==undefined){idle();data.mode=changes.mode;
       if(data.mode==='single'&&!data.singleApp&&data.apps.length===1)data.singleApp=data.apps[0];}
     if(changes.language!==undefined){if(!['fa','en'].includes(changes.language))throw new AppError('operationFailed');data.language=changes.language;}
@@ -287,6 +308,7 @@ app.whenReady().then(async()=>{
   subscriptions=new Subscriptions({read:()=>data,commit:commitSubscription,available,notify});
   wireHandlers(); await window.loadFile(uiPath);window.show();
   if(process.platform==='win32'){
+    setInterval(checkLock,15000).unref();
     setTimeout(()=>subscriptions.refreshDue(),5000).unref();
     setInterval(()=>subscriptions.refreshDue(),60000).unref();
   }
