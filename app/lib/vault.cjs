@@ -17,10 +17,10 @@ async function lockDirectory(directory) {
   await exec(systemExe('icacls.exe'), [directory,'/inheritance:r','/grant:r',`*${sid}:(OI)(CI)F`,'*S-1-5-18:(OI)(CI)F','*S-1-5-32-544:(OI)(CI)F'], { windowsHide: true, timeout: 10000 });
 }
 class Vault {
-  constructor(directory, encryption) { this.directory = directory; this.encryption = encryption; this.filename = path.join(directory,'profiles.vault'); }
+  constructor(directory, encryption, filename='profiles.vault') { this.directory = directory; this.encryption = encryption; this.filename = path.join(directory,filename); }
   async initialize() { await lockDirectory(this.directory); }
   async read() {
-    let bytes; try { bytes = await fs.readFile(this.filename); } catch (e) { if (e.code === 'ENOENT') return { profiles: [], apps: [], language: 'fa', mode: 'apps' }; throw new AppError('storageError'); }
+    let bytes; try { bytes = await fs.readFile(this.filename); } catch (e) { if (e.code === 'ENOENT') return { profiles: [], apps: [], language: 'fa', mode: 'single' }; throw new AppError('storageError'); }
     try { return JSON.parse(this.encryption.decryptString(bytes)); } catch { throw new AppError('vaultLocked'); }
   }
   async write(data) {

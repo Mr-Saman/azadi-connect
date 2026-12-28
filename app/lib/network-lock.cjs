@@ -48,6 +48,9 @@ class NetworkLock {
       await this.invoke('arm',[filename]);await this.refresh();
       if(!this.state.active||!this.state.complete)throw new AppError('killSwitchFailed','network-lock: incomplete policy');
       return this.state;
+    } catch(e) {
+      this.state={...this.state,unknown:true};
+      throw e;
     } finally {await fs.unlink(filename).catch(()=>{});}
   }
   async refreshForStartup(options) {

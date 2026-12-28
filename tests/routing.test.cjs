@@ -1,0 +1,35 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {routing,connectionOptions}=require('../app/lib/routing.cjs');
+const {buildConfig}=require('../app/lib/config.cjs');
+const {encodePolicy}=require('../app/lib/network-lock.cjs');
+const {validatePreferences}=require('../app/lib/preferences.cjs');
+const path=String.raw`C:\Program Files (x86)\برنامه [1]+\App.exe`;
+const data={mode:'single',singleApp:path,apps:['C:\\Other\\App.exe'],killSwitch:true};
+const config=options=>buildConfig({endpoint:{type:'socks',server:'example.invalid',server_port:1080}},options,{port:9191,secret:'synthetic'});
+test('one app gets one escaped case-insensitive path in the tunnel and one WFP policy entry',async()=>{
+  validatePreferences({mode:'single'});
+  const options=await connectionOptions(data,async p=>p);
+  const {route,inbounds}=config(options);
+  assert.equal(route.final,'direct');
+  assert.equal(inbounds[0].dns_mode,'disabled');
+  const [rule]=route.rules;
+  assert.equal(rule.outbound,'vpn');
+  assert.equal(rule.process_path_regex.length,1);
+  assert.ok(rule.process_path_regex[0].startsWith('(?i)'));
+  const match=new RegExp(rule.process_path_regex[0].slice(4),'i');
+  assert.ok(match.test(path.toUpperCase()));
+  for(const other of [...data.apps,path+'2',path.replace('.exe','Xexe'),'prefix'+path])assert.ok(!match.test(other));
+  const policy=encodePolicy(options.mode,options.apps);
+  assert.equal(policy.readUInt32LE(12),1);
+  assert.equal(policy.subarray(20).toString('utf16le'),path);
+  assert.deepEqual(routing(data),options);
+  assert.deepEqual(routing({...data,mode:'apps'}).apps,data.apps);
+});
+test('missing or redirected single app never falls back to saved list or system',async()=>{
+  await assert.rejects(connectionOptions({...data,singleApp:null}),{code:'selectSingle'});
+  await assert.rejects(connectionOptions(data,async()=>data.apps[0]),{code:'invalidApp'});
+  assert.throws(()=>config({...routing(data),apps:[path,...data.apps]}),{code:'selectSingle'});
+  assert.throws(()=>routing({...data,mode:'wrong'}),{code:'invalidMode'});
+});

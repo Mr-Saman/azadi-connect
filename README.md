@@ -1,16 +1,12 @@
 <div align="center">
 
-<img src="ui/assets/icon.svg" width="90" alt="Azadi Connect logo">
+[![Azadi Connect · VPN for one Windows app](docs/branding/metro-en.png)](https://github.com/Mr-Saman/azadi-connect/releases/latest)
 
 # Azadi Connect · آزادی کانکت
 
-### Your connection. Your choice. 🌐
+**Windows 10/11 x64** · **فارسی / English** · **GPL-3.0-or-later** · **v1.1.0**
 
-**A local-first, bilingual Windows VPN client with application routing.**
-
-🇮🇷 **برای ایران ❤️ · For Iran ❤️**
-
-**Windows 10/11 x64** · **فارسی / English** · **GPL-3.0-or-later** · **v1.0.0**
+[Download for Windows · دانلود نسخهٔ ویندوز](https://github.com/Mr-Saman/azadi-connect/releases/latest)
 
 [English guide](#english) · [راهنمای فارسی](#فارسی) · [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
@@ -19,10 +15,6 @@
 ---
 
 ## English
-
-[![Support Azadi Connect — Star on GitHub](docs/branding/support-en.svg)](https://github.com/Mr-Saman/azadi-connect)
-
-**Enjoy the project? Tap ⭐ Star at the top of this repository. Your support helps others find it.**
 
 ![Azadi Connect English interface](docs/screenshots/english-dark.png)
 
@@ -34,16 +26,15 @@ Azadi Connect brings your own VPN profiles into one desktop interface. Choose in
 
 > 🤖 **This project was generated entirely with ChatGPT**, including the application code, interface design, documentation and build scripts. Independent third-party software—including sing-box, Electron and the fonts—belongs to its original authors and is credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-### ✨ New in the development branch
+### What changed in 1.1.0
 
-| Feature | What you get |
-| --- | --- |
-| In-app updates | Automatic release check after startup, manual check, download progress, SHA-256 verification, then an explicit installation action |
-| Session timer | Disconnect in 15, 30, 60 or 120 minutes; cancel any time while connected |
-| Floating notifications | Queued, dismissible success/error messages with screen-reader announcements |
-| Safer controls | Profile editing is disabled while protection is active; unknown network-lock state blocks new connections |
+- **One app** is the default for new installations. Open Applications, choose an executable or a running process, then connect. A new pick replaces the previous target. Use **App list → Use only this app** to switch without losing your list. Existing installations keep their routing mode.
+- The Metro dashboard shows whether the chosen app has any active VPN connections at the latest sample. An idle app or a short request may show zero. Restart old connections after changing modes. Helper executables with other paths need **App list**.
+- **Data usage** shows today, the week starting Saturday, the current Gregorian month and the last 31 days in local time. Each sample belongs to the day it was collected. The encrypted local history retains up to 365 days of byte totals. A crash may lose recent samples.
+- **Meter scope** covers all traffic counted by sing-box during connected sessions, including direct flows it forwards in either app mode. Your VPN provider may report different numbers. History contains dates and byte counts only.
+- Light and dark themes, mirrored Persian navigation and reduced motion follow the new layout. Set Windows animation effects off to disable decorative motion.
 
-These features are included in version 1.0.0. Existing **0.4.1** installers do not gain them until a new build is installed.
+[View the data usage screen with sample values](docs/screenshots/usage-fa.png) · [Release notes](docs/releases/v1.1.0.md)
 
 ### 🔄 Update without visiting GitHub
 
@@ -59,10 +50,10 @@ After connecting, open **Settings → Disconnect timer** and choose a duration. 
 
 ### 🪟 Install on Windows
 
-1. Open this repository’s **Releases** page and download `Azadi-Connect-1.0.0-Windows-x64-Setup.exe` from the [latest release](https://github.com/Mr-Saman/azadi-connect/releases/tag/v1.0.0).
+1. Open this repository’s **Releases** page and download `Azadi-Connect-1.1.0-Windows-x64-Setup.exe` from the [latest release](https://github.com/Mr-Saman/azadi-connect/releases/latest).
 2. Run the installer and accept the Windows Administrator/UAC request. The installer supports reinstall/upgrade over an existing installation and preserves your profiles. Its finish page offers **Run Azadi Connect** (checked by default) and **Show shortcut to pin to Start or taskbar**.
 3. Open **Azadi Connect → Add profile**. Import your configuration, or paste a share link.
-4. Choose **Selected applications** and add the actual `.exe` paths, or choose **Entire system**.
+4. Choose **One app**, **App list** or **Entire system**. In an app mode, select the actual `.exe` files in Applications.
 5. Click **Connect**. A connection is marked verified only after a request through the VPN outbound succeeds.
 
 🔐 Profiles are encrypted for the current Windows account with DPAPI. They are never committed, uploaded to GitHub or sent to an Azadi service. You supply your own functioning server; this project does not provide free VPN servers or accounts.
@@ -94,9 +85,10 @@ After connecting, open **Settings → Disconnect timer** and choose a duration. 
 
 **Explicitly unsupported:** raw V2Ray/Xray/sing-box/Clash JSON or YAML, remote subscription fetching, XHTTP, legacy VMess headers/alterId, Shadowsocks plugins, OpenVPN TAP/MFA/encrypted private keys/external file references, scripts and plugins, proprietary VPN clients, IPsec and arbitrary “VPN extensions.” Unsupported options produce an error; no imported shell hooks are executed. Some non-security OpenVPN options such as verbosity and reconnect hints are intentionally ignored; see the importer source for the exact allowlist.
 
-### 🎛️ Two routing modes
+### 🎛️ Three routing modes
 
-- **Selected applications:** exact executable-path rules go through the VPN. Other application traffic is forwarded directly. Add helper executables separately where an app uses them. Close old app connections after changing routing.
+- **One app** checks the selected file before connecting. Only its full path matches, ignoring case. Another program with the same filename in a different folder stays direct. The optional app lock protects that same path.
+- **App list** — exact executable-path rules go through the VPN. Other application traffic is forwarded directly. Add helper executables separately where an app uses them. Close old app connections after changing routing.
 - **Entire system:** the default outbound is the VPN for traffic captured by the TUN interface, including IPv4 and IPv6. WireGuard `AllowedIPs` are preserved; a private-network-only profile cannot become a full internet VPN by changing the UI switch.
 
 **WireGuard compatibility:** IPv4 peers with an automatic source port use a connected UDP transport without opening an unnecessary IPv6 socket. Peer hostnames stay inside the core’s bootstrap resolver, including when a persistent system lock is active. On IPv4-only networks, hostname peers use A records and the UDP4 client transport; saved keys, tunnel addresses and AllowedIPs are preserved. IPv6-only peer endpoints still need a working native IPv6 path. On networks without a physical IPv6 default route, unrelated TUN IPv6 fails quickly so apps can retry IPv4; selected IPv6 stays inside the VPN.
@@ -143,7 +135,7 @@ To create the installable Windows EXE:
 npm run build:win
 ```
 
-Output: `dist/Azadi-Connect-1.0.0-Windows-x64-Setup.exe`.
+Output: `dist/Azadi-Connect-1.1.0-Windows-x64-Setup.exe`.
 
 The download script pins **sing-box 1.14.3** and its official archive SHA-256. It never silently selects “latest.” The native guardian is compiled from the included C source, then its hash is recorded. The application rechecks both binaries before connecting. Installer branding, version information and the Administrator manifest are embedded with a JavaScript PE resource editor; Wine is not required for packaging on Linux.
 
@@ -156,7 +148,7 @@ npm run test:ui
 
 ### 🚀 Releases & development history
 
-The Windows workflow runs on pushes/PRs, manually, and when a release is published. A version tag publishes its matching GitHub Release only after all Windows checks pass. It runs the unit and bilingual UI suites, compiles both native helpers, validates 22 generated configurations, and starts four generated DNS/mode combinations. Disposable Windows integration tests exercise actual production app-mode default routes, selected HTTPS through a synthetic upstream, unrelated HTTPS and fresh/shared/raw DNS with the lock off/on, upstream failure and core crash. A real two-peer WireGuard fixture sends encrypted traffic with physical IPv6 disabled, checks adapter rebind and rejects a wrong key. It also exercises persistent system filtering, recovery, real installation, reinstall over a running app, shortcut identity and data preservation. On a published `v1.0.0` release it uploads the EXE, SHA-256 list and pinned upstream source archive to that release. The tag must match `package.json`.
+The Windows workflow runs on pushes/PRs, manually, and when a release is published. A version tag publishes its matching GitHub Release only after all Windows checks pass. It runs the unit and bilingual UI suites, compiles both native helpers, validates 33 generated configurations, and starts six generated DNS/mode combinations. Disposable Windows integration tests exercise actual production app-mode default routes, selected HTTPS through a synthetic upstream, unrelated HTTPS and fresh/shared/raw DNS with the lock off/on, upstream failure and core crash. A real two-peer WireGuard fixture sends encrypted traffic with physical IPv6 disabled, checks adapter rebind and rejects a wrong key. It also exercises persistent system filtering, recovery, real installation, reinstall over a running app, shortcut identity and data preservation. On a published `v1.1.0` release it uploads the EXE, SHA-256 list and pinned upstream source archive to that release. The tag must match `package.json`.
 
 The initial implementation is developed in separate commits for the protocol core, desktop UI, validation, documentation and release packaging. Release binaries are generated from the checked-out commit, not committed into Git history.
 
@@ -164,13 +156,7 @@ The initial implementation is developed in separate commits for the protocol cor
 
 ## فارسی
 
-[![با استار از آزادی کانکت حمایت کن](docs/branding/support-fa.svg)](https://github.com/Mr-Saman/azadi-connect)
-
-**این پروژه به کارت آمده؟ بالای همین صفحه روی ⭐ Star بزن؛ همین حمایت کوچک کمک می‌کند افراد بیشتری آزادی کانکت را پیدا کنند.**
-
-![پوستر معرفی آزادی کانکت؛ انتخاب مسیر هر برنامه یا تمام سیستم](docs/branding/poster-fa.webp)
-
-*پوستر معرفی؛ پنجرهٔ برنامه یک تصویر تبلیغاتی از حالت قطع اتصال است. نسخهٔ WebP بهینه‌شده، حدود ۷۴ کیلوبایت.*
+[![آزادی کانکت، اتصال VPN فقط برای یک برنامه](docs/branding/metro-fa.png)](https://github.com/Mr-Saman/azadi-connect/releases/latest)
 
 ![رابط فارسی آزادی کانکت](docs/screenshots/persian-dark.png)
 
@@ -182,15 +168,24 @@ The initial implementation is developed in separate commits for the protocol cor
 
 > 🤖 **این پروژه تماما توسط ChatGPT تولید شده است**؛ شامل کد برنامه، طراحی رابط، مستندات و اسکریپت‌های ساخت. موتور sing-box، Electron و فونت‌ها پروژه‌های مستقلِ سازندگان خود هستند و نام و مجوزشان در [فهرست وابستگی‌ها](THIRD_PARTY_NOTICES.md) آمده است.
 
+### امکانات نسخهٔ ۱٫۱٫۰
+
+- **یک برنامه** حالت پیش‌فرض نصب تازه است. در بخش «برنامه‌ها»، فایل اجرایی را انتخاب کن یا آن را از فهرست برنامه‌های در حال اجرا بردار. انتخاب بعدی جایگزین انتخاب قبلی می‌شود. در حالت «چند برنامه» هم می‌توانی روی «فقط همین برنامه» بزنی. فهرست قبلی و تنظیمات کاربران فعلی حفظ می‌شوند.
+- داشبورد مترو تعداد ارتباط‌های فعال برنامه از مسیر VPN را در لحظهٔ نمونه‌برداری نشان می‌دهد. برای برنامهٔ بیکار یا درخواست‌های خیلی کوتاه ممکن است عدد صفر باشد. تم روشن و تیره در دسترس است و با خاموش‌کردن انیمیشن در ویندوز، حرکت‌های تزئینی متوقف می‌شوند.
+- **مصرف اینترنت** دانلود و آپلود امروز، هفته از شنبه و ماه جاری میلادی را بر اساس زمان محلی دستگاه نشان می‌دهد. تاریخچهٔ روزانهٔ ۳۱ روز اخیر در جدول دیده می‌شود. فقط تاریخ و تعداد بایت‌ها تا ۳۶۵ روز به‌صورت رمزگذاری‌شده روی دستگاه می‌مانند. زمان ثبت نمونه تعیین می‌کند مصرف به کدام روز اضافه شود. در خروج ناگهانی ممکن است آخرین نمونه‌ها ذخیره نشوند.
+- آمار شامل کل ترافیکی است که موتور در زمان اتصال می‌شمارد. در هر دو حالت انتخاب برنامه، ترافیک مستقیم عبوری از موتور هم محاسبه می‌شود. عدد گزارش‌شده ممکن است با مصرف حساب VPN فرق داشته باشد.
+
+![صفحهٔ مصرف اینترنت با داده‌های نمونه](docs/screenshots/usage-fa.png)
+
 ### 🪟 روش نصب و استفاده
 
-۱. از بخش **Releases** فایل `Azadi-Connect-1.0.0-Windows-x64-Setup.exe` را از [جدیدترین نسخه](https://github.com/Mr-Saman/azadi-connect/releases/tag/v1.0.0) دریافت کن.
+۱. از بخش **Releases** فایل `Azadi-Connect-1.1.0-Windows-x64-Setup.exe` را از [جدیدترین نسخه](https://github.com/Mr-Saman/azadi-connect/releases/latest) دریافت کن.
 
 ۲. نصب‌کننده را اجرا کن؛ راه‌اندازی تونل به تأیید دسترسی Administrator ویندوز نیاز دارد. نصب روی نسخهٔ موجود هم پشتیبانی می‌شود. در پایان، تیک **اجرای آزادی کانکت** و گزینهٔ **نمایش میانبر برای پین به Start یا تسک‌بار** را داری.
 
 ۳. در برنامه روی **افزودن پروفایل** بزن. فایل `.conf`، `.ovpn` یا `.txt` را انتخاب کن یا لینک اتصال را بچسبان. برای OpenVPN دارای `auth-user-pass`، پیش از انتخاب فایل، نام کاربری و رمز را در بخش مربوط وارد کن.
 
-۴. حالت **فقط برنامه‌های انتخاب‌شده** را انتخاب کن و فایل اجرایی واقعی برنامه‌ها را اضافه کن؛ یا حالت **تمام سیستم** را فعال کن.
+۴. از بین «یک برنامه»، «چند برنامه» و «کل سیستم» انتخاب کن. برای دو حالت اول فایل اجرایی واقعی برنامه را مشخص کن.
 
 ۵. روی **اتصال** بزن. وضعیت متصل زمانی نمایش داده می‌شود که درخواست آزمایشی از خروجی VPN موفق باشد.
 
@@ -218,10 +213,11 @@ The initial implementation is developed in separate commits for the protocol cor
 
 پشتیبانی یعنی مسیر ورود و ساخت کانفیگ پیاده‌سازی شده و با بررسی‌کنندهٔ موتور تطبیق داده شده است؛ تضمین سازگاری تمام سرورها نیست. **JSON/YAML خام، اشتراک آنلاین، XHTTP، افزونه‌های Shadowsocks، OpenVPN نوع TAP یا MFA، کلید خصوصی OpenVPN رمزدار، فایل‌های جانبی، اسکریپت و پلاگین و همهٔ پسوندهای اختصاصی VPN پشتیبانی نمی‌شوند.**
 
-### 🎛️ تفاوت دو حالت اتصال
+### 🎛️ تفاوت سه حالت اتصال
 
-- **فقط برنامه‌های انتخاب‌شده:** مسیر دقیق فایل اجرایی مبنای قانون است. برنامه‌های دیگر مستقیم متصل می‌شوند. برای برنامه‌های چندپردازشی، فایل‌های کمکی مرتبط را هم اضافه کن و اتصال‌های قبلی را ببند و دوباره باز کن.
-- **تمام سیستم:** خروجی پیش‌فرض ترافیک گرفته‌شده توسط تونل، VPN است. محدودهٔ `AllowedIPs` در فایل WireGuard حفظ می‌شود؛ پروفایل مخصوص شبکهٔ داخلی با این گزینه به VPN کامل اینترنت تبدیل نمی‌شود.
+- **یک برنامه** پیش از اتصال فایل انتخابی را بررسی می‌کند. قانون مسیریابی به مسیر کامل همان فایل محدود است و به بزرگی و کوچکی حروف حساس نیست. فایل هم‌نام در پوشهٔ دیگر مستقیم وصل می‌شود. قفل اختیاری هم فقط همین مسیر را پوشش می‌دهد.
+- **چند برنامه** — مسیر دقیق فایل اجرایی مبنای قانون است. برنامه‌های دیگر مستقیم متصل می‌شوند. برای برنامه‌های چندپردازشی، فایل‌های کمکی مرتبط را هم اضافه کن و اتصال‌های قبلی را ببند و دوباره باز کن.
+- **کل سیستم:** خروجی پیش‌فرض ترافیک گرفته‌شده توسط تونل، VPN است. محدودهٔ `AllowedIPs` در فایل WireGuard حفظ می‌شود؛ پروفایل مخصوص شبکهٔ داخلی با این گزینه به VPN کامل اینترنت تبدیل نمی‌شود.
 
 **سازگاری WireGuard:** برای سرورهای IPv4 با پورت خروجی خودکار از مسیر UDP متصل استفاده می‌شود و سوکت اضافی IPv6 باز نمی‌شود. نام سرور در موتور و با DNS اولیهٔ همان حالت پیدا می‌شود، حتی وقتی قفل پایدار کل سیستم فعال است. در شبکهٔ فاقد مسیر IPv6، برای نام سرور از رکورد A و مسیر UDP4 استفاده می‌شود؛ کلیدها، آدرس داخل تونل و AllowedIPs فایل اصلی حفظ می‌شوند. سرورِ فقط IPv6 همچنان به مسیر IPv6 سالم نیاز دارد. اگر مسیر پیش‌فرض IPv6 فیزیکی موجود نباشد، ترافیک IPv6 برنامه‌های غیرمنتخب سریع رد می‌شود تا برنامه بتواند IPv4 را امتحان کند؛ IPv6 برنامه‌های منتخب داخل VPN می‌ماند.
 
@@ -280,6 +276,8 @@ npm run build:win
 
 Built with ChatGPT. Shared as open source. 🌱
 
+[⭐ Star on GitHub · حمایت از پروژه](https://github.com/Mr-Saman/azadi-connect)
+
 </div>
 
 
@@ -308,4 +306,4 @@ The generated bootstrap DNS transport now uses its own default direct dialer. An
 - **Linux / Node.js 24+:** `npm ci --ignore-scripts`, then `npm test`. Unit coverage includes import validation, routing configuration, engine lifecycle, preferences, timers, update checksums and translation parity.
 - **UI:** `npm run test:ui` uses Chromium and mocked desktop IPC. It does not validate Windows networking. Tests use a loopback-only HTTP fixture and regenerate screenshots under `docs/screenshots`. Set `AZADI_SCREENSHOT_DIR` to a scratch directory to preserve tracked screenshots.
 - **Windows:** follow the build instructions above and the pinned Windows CI workflow for native helpers, TUN/WFP routing, installer and real Electron startup.
-- **Current cloud review:** all 36 unit tests and 13 browser UI tests pass. Browser tests use loopback HTTP, which is permitted by the managed Chromium policy, without changing production Electron navigation. Windows installation, elevation and end-to-end updating must still pass the Windows CI workflow before publishing a release.
+- **Current cloud review:** 44 unit tests and 17 browser UI tests pass. Browser tests use loopback HTTP, which is permitted by the managed Chromium policy, without changing production Electron navigation. See [validation details](docs/VALIDATION.md) for Windows workflow coverage and manual checks.

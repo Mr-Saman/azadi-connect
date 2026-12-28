@@ -66,7 +66,7 @@ class Engine extends EventEmitter {
   async connect(profile,options) {
     if(this.busy||this.child)throw new AppError('connectionBusy');
     this.busy=true;this.stopping=false;
-    this.update({status:'connecting',upload:0,download:0,latency:null,startedAt:null,error:null,detail:null,profileId:profile.id});
+    this.update({status:'connecting',vpnFlows:null,upload:0,download:0,latency:null,startedAt:null,error:null,detail:null,profileId:profile.id});
     let stage='integrity',secrets=profileSecrets(profile),lastError='',termination='';
     const capture=b=>{lastError=scrub(lastError+String(b),secrets);};
     // Preserve the reason and stage even when unrelated app errors fill logs.
@@ -105,7 +105,8 @@ class Engine extends EventEmitter {
       child.once('error',e=>{ended=true;termination='spawn='+e.code;});
       child.once('close',(code,signal)=>{
         ended=true;termination=termination||'exit='+code+(signal?'; signal='+signal:'');
-        if(this.child===child)this.child=null;
+        if(this.child!==child)return;
+        this.child=null;
         clearInterval(this.poll);
         if(!this.stopping) {
           this.update({status:'error',error:'coreFailed',detail:detail(),latency:null,startedAt:null});
@@ -137,12 +138,7 @@ class Engine extends EventEmitter {
       if(ended||this.child!==child)throw new AppError('coreFailed');
       if(!health||!Number.isFinite(health.delay))throw new AppError('healthFailed','VPN probe returned no delay');
       stage='running';this.update({status:'connected',latency:health.delay,startedAt:Date.now(),detail:null});
-      this.poll=setInterval(async()=>{
-        if(this.pollBusy||!this.child)return;
-        this.pollBusy=true;
-        try { const d=await this.api('/connections');if(this.child===child)this.update({upload:d.uploadTotal||0,download:d.downloadTotal||0}); }
-        catch {} finally { this.pollBusy=false; }
-      },1500);
+      this.poll=setInterval(()=>this.readTraffic(child),1500);
     } catch(e) {
       const error=e instanceof AppError?e:new AppError('coreFailed',e.code?'system='+e.code:'Engine operation failed');
       const diagnostic=detail(error);await this.stop(false);
@@ -151,10 +147,29 @@ class Engine extends EventEmitter {
     } finally { this.busy=false; }
     return {...this.state};
   }
+  async readTraffic(child, timeout=1800) {
+    if (!child || this.child!==child || this.reading) return;
+    this.reading=(async()=>{
+      try {
+        const {uploadTotal:upload,downloadTotal:download,connections}=await this.api('/connections',timeout);
+        if (this.child!==child || ![upload,download].every(n=>Number.isSafeInteger(n)&&n>=0)) return;
+        // Send only a count to the renderer. Hosts and process identities stay out of state.
+        const vpnFlows=Array.isArray(connections)
+          ? connections.filter(c=>Array.isArray(c?.chains)&&c.chains.includes('vpn')).length
+          : null;
+        this.update({upload,download,vpnFlows});
+      } catch {} // Keep the last good sample on transient controller errors.
+    })();
+    try { await this.reading; } finally { this.reading=null; }
+  }
   async stop(reset = true) {
     this.stopping = true; clearInterval(this.poll);
     const child = this.child;
-    if (child) {
+    if (child && this.state.status==='connected') {
+      await this.reading;
+      await this.readTraffic(child,500);
+    }
+    if (child && child===this.child) {
       // Closing stdin stops the guardian on Windows, which first sends a
       // console CTRL_BREAK to sing-box for orderly adapter/route cleanup.
       if(process.platform==='win32')child.stdin.end('stop');else child.kill('SIGINT');

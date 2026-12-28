@@ -45,7 +45,7 @@ jobs:
           "@call `"$vcvars`"`r`n@npm run build:guardian`r`n@exit /b %errorlevel%" | Set-Content -Path $script -Encoding ascii
           & cmd.exe /d /s /c "`"$script`""
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Check 22 generated protocol and route configurations
+      - name: Check 33 generated protocol and route configurations
         run: npm run check:engine
       - name: Start generated configurations and initialize real DNS transports
         run: node scripts/startup-smoke.cjs

@@ -1,5 +1,15 @@
 # Changelog · تغییرات 🚀
 
+## 1.1.0
+
+- Redesign the bilingual desktop with Metro tiles, a local Alborz illustration and reduced-motion support.
+- Add a dedicated single executable route, retained app lists, matching lock scope and live VPN flow count.
+- Persist encrypted daily traffic totals and show weekly and monthly summaries.
+- Isolate update requests from renderer network blocking, serialize tray disconnects and surface import errors in the dialog.
+- Expand engine checks to 33 configurations and six startup cases.
+
+رابط مترو، اتصال به یک برنامه، تاریخچهٔ مصرف رمزگذاری‌شده و رفع خطاهای ورود پروفایل و به‌روزرسانی.
+
 ## 1.0.0
 
 - Release the tested session timers, in-app update center and dismissible notification queue.

@@ -1,5 +1,7 @@
 'use strict';
 const paths={
+chart:'<path d="M3 3v18h18M8 16v-5m5 5V4m5 12V8"/>',
+focus:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="4"/>',
 star:'<path d="m12 3 2.8 5.7 6.3.9-4.5 4.4 1.1 6.3L12 17.3l-5.7 3 1.1-6.3L2.9 9.6l6.3-.9z"/>',
 search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
 azadi:'<path d="m4 19 8-14 8 14M8 13h8M7 19l5-3 5 3"/>',

@@ -10,23 +10,25 @@ test.beforeAll(async()=>{server=await startUiServer(path.join(root,'ui'));});
 test.afterAll(async()=>{await server?.close();});
 test.beforeEach(async({page})=>{
  await page.addInitScript(icon=>{
-  let state={version:'0.4.1',profiles:[],apps:[],language:'fa',theme:'dark',mode:'apps',connection:{status:'disconnected',upload:0,download:0},encryption:true};
+  let state={version:'1.1.0',profiles:[],apps:[],language:'fa',theme:'dark',mode:'apps',connection:{status:'disconnected',upload:0,download:0},encryption:true};
   const response=()=>Promise.resolve({ok:true,data:structuredClone(state)});
-  window.azadi={state:response,onState:()=>{},preferences:changes=>{Object.assign(state,changes);return response();},importText:raw=>{state.profiles.push({id:'example',name:raw,protocol:'vless',server:'example.invalid'});state.selectedId='example';return response();},selectProfile:id=>{state.selectedId=id;return response();},deleteProfile:()=>{state.profiles=[];return response();},connect:()=>Promise.resolve({ok:false,error:'selectApps'}),disconnect:response,window:response,openProject:response,appIcons:()=>Promise.resolve({ok:true,data:state.apps.map(path=>({path,icon}))}),runningApps:()=>Promise.resolve({ok:true,data:[{path:'C:\\Example\\example.exe',name:'example.exe',icon},{path:'C:\\Tools\\Reader.exe',name:'Reader.exe',icon:null},{path:'C:\\Browser\\firefox.exe',name:'firefox.exe',icon}]}),chooseApp:p=>{state.apps.push(p);return response();}};
+  window.azadi={state:response,onState:()=>{},preferences:changes=>{Object.assign(state,changes);return response();},importText:raw=>{state.profiles.push({id:'example',name:raw,protocol:'vless',server:'example.invalid'});state.selectedId='example';return response();},selectProfile:id=>{state.selectedId=id;return response();},deleteProfile:()=>{state.profiles=[];return response();},connect:()=>Promise.resolve({ok:false,error:'selectApps'}),disconnect:response,window:response,openProject:response,appIcons:()=>Promise.resolve({ok:true,data:state.apps.map(path=>({path,icon}))}),runningApps:()=>Promise.resolve({ok:true,data:[{path:'C:\\Example\\example.exe',name:'example.exe',icon},{path:'C:\\Tools\\Reader.exe',name:'Reader.exe',icon:null},{path:'C:\\Browser\\firefox.exe',name:'firefox.exe',icon}]}),chooseApp:p=>{if(state.mode==='single')state.singleApp=p;else state.apps.push(p);return response();},
+    focusApp:p=>{state.mode='single';state.singleApp=p;return response();}};
  },testIcon);
  await page.goto(server.url);
  await page.evaluate(()=>document.fonts.ready);
 });
 test('Persian uses local Vazir, RTL and visible dual-language Iran footer',async({page})=>{
  await expect(page.locator('html')).toHaveAttribute('dir','rtl');
- await expect(page.locator('h1')).toHaveText('اتصال، به سبک خودت.');
+ await expect(page.locator('h1')).toHaveText('نمای کلی');
  expect(await page.evaluate(()=>document.fonts.check('12px Vazir'))).toBeTruthy();
  await expect(page.locator('.for-iran')).toContainText('برای ایران');await expect(page.locator('.for-iran')).toContainText('For Iran');
  const b=await page.locator('footer').boundingBox();expect(b.y+b.height).toBeLessThanOrEqual(850);
+ await page.locator('#mode-single').click();
  await page.screenshot({animations:'disabled',path:path.join(screenshots,'persian-dark.png')});
 });
 test('English changes direction, text and font; light theme works',async({page})=>{
- await page.locator('#language').click();await expect(page.locator('html')).toHaveAttribute('dir','ltr');await expect(page.locator('h1')).toHaveText('Connect on your terms.');
+ await page.locator('#language').click();await expect(page.locator('html')).toHaveAttribute('dir','ltr');await expect(page.locator('h1')).toHaveText('Overview');
  expect(await page.evaluate(()=>getComputedStyle(document.body).fontFamily)).toMatch(/^Inter/);
  await page.screenshot({animations:'disabled',path:path.join(screenshots,'english-dark.png')});
  await page.locator('#theme').click();await expect(page.locator('html')).toHaveAttribute('data-theme','light');await page.screenshot({animations:'disabled',path:path.join(screenshots,'english-light.png')});
@@ -43,7 +45,7 @@ test('application picker, mode switching and errors are functional',async({page}
 test('all language keys match and every page remains within the desktop width',async({page})=>{
  expect(await page.evaluate(()=>JSON.stringify(Object.keys(messages.fa).sort())===JSON.stringify(Object.keys(messages.en).sort()))).toBeTruthy();
  await page.setViewportSize({width:980,height:740});
- for(const name of ['dashboard','profiles','apps','settings']){await page.locator(`[data-page=${name}]`).click();expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();}
+ for(const name of ['dashboard','profiles','apps','usage','settings']){await page.locator(`[data-page=${name}]`).click();expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();}
 });
 test('Kill Switch is optional and changing the preference alone does not claim an armed lock',async({page})=>{
  await page.locator('[data-page=settings]').click();
@@ -121,7 +123,7 @@ test('session timer is disabled until connected and update center exposes downlo
  await page.locator('[data-page=settings]').click();
  await expect(page.locator('#session-timer')).toBeDisabled();
  await page.evaluate(async()=>{
-  window.azadi.state=async()=>({ok:true,data:{version:'0.4.1',profiles:[],apps:[],language:'en',theme:'dark',mode:'apps',connection:{status:'connected',startedAt:Date.now()},update:{status:'available',version:'0.5.0'}}});
+  window.azadi.state=async()=>({ok:true,data:{version:'1.1.0',profiles:[],apps:[],language:'en',theme:'dark',mode:'apps',connection:{status:'connected',startedAt:Date.now()},update:{status:'available',version:'0.5.0'}}});
   await call('state');
  });
  await expect(page.locator('#session-timer')).toBeEnabled();
@@ -134,4 +136,70 @@ test('floating errors are dismissible and cannot inject markup',async({page})=>{
  await expect(page.locator('#toast img')).toHaveCount(0);
  await page.locator('#toast button').click();
  await expect(page.locator('#toast')).not.toHaveClass(/visible/);
+});
+
+test('one app replaces the previous target and preserves the multi-app selection',async({page})=>{
+ await page.locator('#mode-single').click();
+ await page.locator('#connect').click();
+ await expect(page.locator('#view-apps')).toBeVisible();
+ await page.locator('#running-apps').click();
+ await page.locator('#running-list button').first().click();
+ await page.locator('#running-list button').nth(1).click();
+ await expect(page.locator('#apps-list .item-row')).toHaveCount(1);
+ await expect(page.locator('#apps-list')).toContainText('Reader.exe');
+ await page.locator('#apps-mode').selectOption('apps');
+ await expect(page.locator('#apps-list .item-row')).toHaveCount(0);
+ await page.locator('#running-list button').last().click();
+ await page.locator('#running-list button').first().click();
+ await page.locator('#apps-list .button').first().click();
+ await expect(page.locator('#apps-mode')).toHaveValue('single');
+ await page.locator('[data-page=dashboard]').click();
+ await expect(page.locator('#quick-app-list')).toContainText('firefox.exe');
+ await page.locator('#mode-apps').click();
+ await expect(page.locator('#quick-app-list')).toContainText('+1');
+});
+
+test('data usage has daily history, local periods and an accessible storage warning',async({page})=>{
+ await page.evaluate(async()=>{
+  const recent=Array.from({length:31},(_,i)=>({date:new Date(Date.UTC(2026,6,8-i)).toISOString().slice(0,10),download:(1+((i*5)%9))*2**28,upload:(1+((i*3)%7))*2**26}));
+  const sum=n=>recent.slice(0,n).reduce((a,d)=>({download:a.download+d.download,upload:a.upload+d.upload}),{download:0,upload:0});
+  state.usage={recent,day:sum(1),week:sum(5),month:sum(8)};
+  render();
+ });
+ await page.locator('[data-page=usage]').click();
+ await expect(page.locator('#history tr')).toHaveCount(31);
+ await expect(page.locator('.day>bdi')).toHaveText('320.0 MB');
+ await expect(page.locator('#history tr').first()).toContainText('256.0 MB');
+ await page.screenshot({animations:'disabled',path:path.join(screenshots,'usage-fa.png')});
+ await page.setViewportSize({width:980,height:740});
+ await page.evaluate(()=>{state.language='en';state.usage.error=true;render();});
+ await expect(page.locator('#usage-error')).toContainText('Unable to read or save');
+ await expect(page.locator('#periods')).toContainText('This week');
+ expect(await page.locator('#workspace-content').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
+});
+
+test('reduced motion, unknown lock protection and error feedback inside a modal',async({page})=>{
+ expect(await page.locator('.traveller').evaluate(e=>getComputedStyle(e).animationName)).toBe('none');
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await expect(page.locator('.traveller')).toHaveCSS('animation-name','journey');
+ await page.evaluate(()=>{window.azadi.importText=async()=>({ok:false,error:'invalidProfile',detail:'<bad>'});});
+ await page.locator('.import-trigger').first().click();
+ await page.locator('#paste-import').click();
+ await expect(page.locator('#import-error')).toContainText('<bad>');
+ await page.locator('#close-import').click();
+ await page.evaluate(()=>{state.networkLock={unknown:true};render();});
+ for(const selector of ['#mode-single','#connect','#apps-mode','#add-app'])await expect(page.locator(selector)).toBeDisabled();
+ await expect(page.locator('#restore-network')).toBeEnabled();
+});
+
+test('single-app verification distinguishes engine connectivity from live app traffic',async({page})=>{
+ await page.evaluate(()=>{
+  state.mode='single';state.singleApp='C:\\Reader.exe';state.language='en';
+  state.connection={status:'connected',vpnFlows:0};render();
+ });
+ await expect(page.locator('#status-caption')).toContainText('No active connection');
+ await page.evaluate(()=>{state.connection.vpnFlows=2;render();});
+ await expect(page.locator('#status-caption')).toContainText('VPN · 2');
+ await expect(page.locator('#mode-system')).toBeDisabled();
+ await expect(page.locator('#connect')).toBeEnabled();
 });

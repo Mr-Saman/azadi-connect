@@ -105,3 +105,17 @@ test('scope mismatch does not silently release an existing app policy',async()=>
  await assert.rejects(lock.refreshForStartup({mode:'system',apps:[]}),{code:'killSwitchFailed'});
  assert.equal(lock.state.active,true);
 });
+
+test('disconnect samples short sessions and transient controller errors never reset counters',async t=>{
+ const counters=[{uploadTotal:20,downloadTotal:7,connections:[{chains:['direct']},{chains:['vpn'],host:'private.invalid'}]},{},{uploadTotal:22,downloadTotal:100}];
+ const {engine,child}=await fixture(t,{fetch:async url=>({ok:true,json:async()=>url.endsWith('/connections')?counters.shift():{delay:12}})});
+ await engine.connect(profile,{mode:'system'});
+ await engine.readTraffic(child());
+ await engine.readTraffic(child());
+ assert.equal(engine.state.download,7);
+ assert.equal(engine.state.vpnFlows,1);
+ assert.ok(!JSON.stringify(engine.state).includes('private.invalid'));
+ await engine.stop();
+ assert.equal(engine.state.download,100);
+ assert.equal(engine.state.upload,22);
+});

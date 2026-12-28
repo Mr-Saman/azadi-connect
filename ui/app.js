@@ -4,7 +4,7 @@ let page='dashboard',state={profiles:[],apps:[],language:'fa',theme:'dark',mode:
 const api=window.azadi;
 const appIcons=new Map();let runningApps=null,iconRequest=false;
 const sameApp=(a,b)=>a.toLowerCase()===b.toLowerCase();
-const hasApp=filename=>state.apps.some(p=>sameApp(p,filename));
+const hasApp=filename=>chosenFiles().some(p=>sameApp(p,filename));
 const appMatches=filename=>filename.toLocaleLowerCase().includes($('app-search').value.trim().toLocaleLowerCase());
 function rememberIcons(items){for(const item of items||[]){if(item.path)appIcons.set(item.path.toLowerCase(),item.icon||null);}}
 function appAvatar(filename){
@@ -14,9 +14,9 @@ function appAvatar(filename){
  return avatar;
 }
 async function loadAppIcons(){
- if(iconRequest||!api?.appIcons||!state.apps.some(p=>!appIcons.has(p.toLowerCase())))return;
+ if(iconRequest||!api?.appIcons||!chosenFiles().some(p=>!appIcons.has(p.toLowerCase())))return;
  iconRequest=true;
- try{const result=await api.appIcons();if(result?.ok){rememberIcons(result.data);appRows($('quick-app-list'),2);appRows($('apps-list'));}}catch{}finally{iconRequest=false;}
+ try{const result=await api.appIcons();if(result?.ok){rememberIcons(result.data);quickApps();appRows($('apps-list'));}}catch{}finally{iconRequest=false;}
 }
 
 const t=key=>window.messages[state.language]?.[key] || window.messages.en[key] || key;
@@ -40,26 +40,102 @@ async function call(name,...args){
  if(!api){toast(t('preview'));return null;}
  try{
   const result=await api[name](...args);
-  if(!result?.ok){const key=result?.error || 'operationFailed';let message=t(key);if(key==='invalidProfile'&&result.detail&&result.detail!==key)message+='\n'+result.detail;toast(message,true);return null;}
+  if(!result?.ok){const key=result?.error || 'operationFailed';let message=t(key);if(key==='invalidProfile'&&result.detail&&result.detail!==key)message+='\n'+result.detail;if($('import-dialog').open)$('import-error').textContent=message;else toast(message,true);return null;}
   if(result.data?.connection){state=result.data;render();}return result.data;
  }catch{toast(t('operationFailed'),true);return null;}
 }
-function navigate(value){page=value;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+page));document.querySelectorAll('.nav-item').forEach(e=>e.classList.toggle('active',e.dataset.page===page));updateTitles();$('workspace-content').scrollTop=0;}
+function navigate(value){page=value;if(page==='usage')renderUsage();document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+page));document.querySelectorAll('.nav-item').forEach(e=>e.classList.toggle('active',e.dataset.page===page));updateTitles();$('workspace-content').scrollTop=0;}
 function updateTitles(){$('page-title').textContent=t(page+'Title');$('page-subtitle').textContent=t(page+'Sub');}
-function formatBytes(bytes){if(!bytes)return '0 B';const i=Math.min(3,Math.floor(Math.log(bytes)/Math.log(1024)));return (bytes/1024**i).toFixed(i?1:0)+' '+['B','KB','MB','GB'][i];}
+function formatBytes(bytes){if(!bytes)return '0 B';const i=Math.min(4,Math.floor(Math.log(bytes)/Math.log(1024)));return (bytes/1024**i).toFixed(i?1:0)+' '+['B','KB','MB','GB','TB'][i];}
 function duration(){if($('timer-remaining'))$('timer-remaining').textContent=state.disconnectAt?Math.max(0,Math.ceil((state.disconnectAt-Date.now())/60000))+' min':'';const seconds=state.connection.startedAt?Math.max(0,Math.floor((Date.now()-state.connection.startedAt)/1000)):0;$('duration').textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(s=>String(s).padStart(2,'0')).join(':');}
 function empty(target,title,subtitle,action){
  const row=el('div','empty');row.append(iconElement('layers','empty-icon'));const content=el('div');content.append(el('strong','',t(title)),el('p','',t(subtitle)));row.append(content);
- if(action){const button=el('button','button secondary',t(action.label));button.addEventListener('click',action.click);row.append(button);}target.append(row);
+ if(action){const button=el('button','button secondary',t(action.label));button.disabled=controlsLocked();button.addEventListener('click',action.click);row.append(button);}target.append(row);
 }
-function appRows(target,limit){
- target.replaceChildren();if(!state.apps.length){empty(target,'noApps','noAppsSub');return;}
- const files=limit?state.apps.slice(0,limit):state.apps.filter(appMatches);
- if(!limit)$('app-search-count').textContent=files.length.toLocaleString(state.language);
- if(!files.length){empty(target,'noMatches','noMatchesSub');return;}
+const chosenFiles=()=>state.mode==='single'?(state.singleApp?[state.singleApp]:[]):state.apps;
+const controlsLocked=()=>['connected','connecting'].includes(state.connection.status)||!!state.networkLock?.active||!!state.networkLock?.unknown;
+function quickApps(){
+ const target=$('quick-app-list'),files=chosenFiles();
+ target.replaceChildren();
+ if(state.mode==='system'){target.textContent=t('systemModeSub');return;}
+ const button=el('button','text-button');
+ if(files.length){
+  const filename=files[0];
+  button.append(appAvatar(filename),el('bdi','',filename.split('\\').pop()));
+  if(files.length>1)button.append(el('span','count','+'+(files.length-1)));
+  button.title=filename;
+ }else button.append(iconElement('plus'),el('span','',t(state.mode==='single'?'chooseSingle':'noApps')));
+ button.addEventListener('click',()=>navigate('apps'));
+ target.append(button);
+}
+function appRows(target){
+ target.replaceChildren();
+ const single=state.mode==='single';
+ const files=chosenFiles().filter(appMatches);
+ $('app-search-count').textContent=files.length.toLocaleString(state.language);
+ $('route-hint').textContent=t(single?'singleHint':state.mode==='system'?'systemHint':'listHint');
+ $('add-app').querySelector('[data-i18n]').textContent=t(single?(state.singleApp?'changeApp':'chooseSingle'):'addApp');
+ $('apps-mode').value=state.mode;
+ if(!files.length){
+  if(chosenFiles().length) empty(target,'noMatches','noMatchesSub');
+  else if(state.mode!=='system') empty(target,single?'chooseSingle':'noApps','noAppsSub');
+ }
  for(const filename of files){
-  const name=filename.split('\\').pop();const row=el('div','item-row');row.append(appAvatar(filename));const meta=el('div','item-meta');meta.append(el('strong','',name),el('small','',filename));row.append(meta,el('span','protocol-pill',t(state.mode==='system'||state.apps.includes(filename)?'viaVpn':'direct')));
-  if(!limit){const remove=el('button','icon-button remove');remove.innerHTML=window.icon('trash');remove.setAttribute('aria-label',t('delete')+' '+name);remove.disabled=['connected','connecting'].includes(state.connection.status)||!!state.networkLock?.active||!!state.networkLock?.unknown;remove.addEventListener('click',()=>call('removeApp',filename));row.append(remove);}target.append(row);
+  const name=filename.split('\\').pop(),row=el('div','item-row'),meta=el('div','item-meta');
+  meta.append(el('strong','',name),el('small','',filename));
+  row.append(appAvatar(filename),meta);
+  if(!single){
+   const only=el('button','button secondary',t('onlyApp'));
+   only.disabled=controlsLocked();
+   only.onclick=()=>call('focusApp',filename);
+   row.append(only);
+  } else row.append(el('span','protocol-pill',t('singleMode')));
+  const remove=el('button','icon-button remove');
+  remove.innerHTML=window.icon('trash');
+  remove.setAttribute('aria-label',t('delete')+' '+name);
+  remove.disabled=controlsLocked();
+  remove.addEventListener('click',()=>call('removeApp',filename));
+  row.append(remove);target.append(row);
+ }
+}
+function renderUsage(){
+ const usage=state.usage;
+ const key=JSON.stringify([state.language,usage]);
+ if(renderUsage.last===key)return;
+ renderUsage.last=key;
+ $('usage-error').classList.toggle('hidden',!usage?.error);
+ const periods=$('periods');
+ periods.replaceChildren();
+ for(const period of ['day','week','month']){
+  const {download,upload}=usage?.[period]||{download:0,upload:0};
+  const tile=el('article','period '+period);
+  const values=el('div','breakdown');
+  for(const [icon,value,key] of [['arrowDown',download,'download'],['arrowUp',upload,'upload']]){
+   const label=el('span');
+   label.append(iconElement(icon),el('bdi','',formatBytes(value)));
+   label.title=t(key);
+   label.setAttribute('aria-label',t(key)+' '+formatBytes(value));
+   values.append(label);
+  }
+  tile.append(el('h3','',t(period)),el('bdi','',formatBytes(download+upload)),values);
+  periods.append(tile);
+ }
+ const rows=usage?.recent||[],max=Math.max(1,...rows.map(d=>d.download+d.upload));
+ const format=new Intl.DateTimeFormat(state.language,{calendar:'gregory',day:'numeric',month:'short',year:'numeric'});
+ const table=$('history');
+ table.replaceChildren();
+ for(const {date,download,upload} of rows){
+  const row=el('tr');
+  row.append(el('th','',format.format(new Date(date+'T12:00:00'))));
+  for(const value of [download,upload,download+upload]){
+   const cell=el('td');
+   cell.append(el('bdi','',formatBytes(value)));
+   row.append(cell);
+  }
+  const bar=el('progress');
+  bar.max=max;bar.value=download+upload;bar.setAttribute('aria-hidden','true');
+  row.lastChild.append(bar);
+  table.append(row);
  }
 }
 function renderRunningApps(){
@@ -70,7 +146,7 @@ function renderRunningApps(){
  if(!files.length){empty(target,'noMatches','noMatchesSub');return;}
  for(const filename of files){
   const row=el('div','item-row'),meta=el('div','item-meta');meta.append(el('strong','',filename.split('\\').pop()),el('small','',filename));
-  const add=el('button','button secondary',t(hasApp(filename)?'added':'addApp'));
+  const add=el('button','button secondary',t(hasApp(filename)?'added':state.mode==='single'?'onlyApp':'addApp'));
   add.disabled=hasApp(filename)||['connected','connecting'].includes(state.connection.status)||!!state.networkLock?.active||!!state.networkLock?.unknown;
   add.addEventListener('click',()=>call('chooseApp',filename));row.append(appAvatar(filename),meta,add);target.append(row);
  }
@@ -81,12 +157,19 @@ function renderProfiles(){
 }
 function render(){
  const language=state.language==='en'?'en':'fa';document.documentElement.lang=language;document.documentElement.dir=language==='fa'?'rtl':'ltr';document.documentElement.dataset.theme=state.theme;
- document.querySelectorAll('[data-i18n]').forEach(e=>{e.textContent=t(e.dataset.i18n);});document.querySelectorAll('[data-i18n-placeholder]').forEach(e=>e.placeholder=t(e.dataset.i18nPlaceholder));updateTitles();
+ if(render.language!==language){render.language=language;document.querySelectorAll('[data-i18n]').forEach(e=>{e.textContent=t(e.dataset.i18n);});document.querySelectorAll('[data-i18n-placeholder]').forEach(e=>e.placeholder=t(e.dataset.i18nPlaceholder));}updateTitles();
  $('language').textContent=language==='fa'?'EN ⇄':'فا ⇄';$('profile-count').textContent=state.profiles.length.toLocaleString(language==='fa'?'fa-IR':'en-US');
  const status=state.connection.status;const active=status==='connected';const busy=status==='connecting';const locked=active||busy||state.networkLock?.active||state.networkLock?.unknown;
- $('state-badge').textContent=t(status);$('state-badge').className='state-badge '+status;$('orbital').className='orbital '+status;
+ $('orbital').className='connection-card '+status;
+ for(const [id,key] of Object.entries({'apps-mode':'routing',language:'languageToggle',theme:'toggleTheme','close-import':'close','win-close':'hideTray','win-max':'toggleMax','win-min':'minimize','kill-switch':'killSwitch'})){
+  $(id).setAttribute('aria-label',t(key));
+ }
  $('status-title').textContent=t(status);$('status-caption').textContent=t(status+'Caption');$('connect-label').textContent=t(active?'disconnect':busy?'connecting':'connect');
- $('connect').disabled=busy;$('power').disabled=busy;$('connect').classList.toggle('secondary',active);$('power').setAttribute('aria-label',t(active?'disconnect':'connect'));
+ if(active&&state.mode==='single'&&state.connection.vpnFlows!=null){
+  const n=state.connection.vpnFlows;
+  $('status-caption').textContent=n?t('vpnFlows')+' · '+n.toLocaleString(language):t('waitingFlow');
+ }
+ $('connect').disabled=busy||(!active&&!!state.networkLock?.unknown);$('connect').classList.toggle('secondary',active);
  $('download').textContent=formatBytes(state.connection.download);$('upload').textContent=formatBytes(state.connection.upload);$('latency').textContent=(state.connection.latency??'—')+' ms';duration();
  $('session-timer').disabled=!active; if(!state.disconnectAt)$('session-timer').value='0';
  const update=state.update||{status:'idle'};
@@ -101,21 +184,44 @@ function render(){
  $('error-message').textContent=t(state.connection.error||'error');$('error-detail').textContent=state.connection.detail||t('operationFailed');
  $('copy-diagnostics').disabled=!state.connection.detail;
  $('footer-status').textContent=t(lock.unknown||lock.complete===false?'lockUnknown':active?'connected':protectedNetwork?(lock.mode==='system'?'lockedSystem':'lockedApps'):status==='error'?'error':'direct');$('vault-state').textContent=state.encryption?'DPAPI':'—';
- const select=$('profile-select');select.replaceChildren();const placeholder=el('option','',t('emptySelect'));placeholder.value='';select.append(placeholder);for(const p of state.profiles){const option=el('option','',p.name+' · '+p.protocol);option.value=p.id;select.append(option);}select.value=state.selectedId||'';select.disabled=locked;
+ const select=$('profile-select');
+ const profileKey=JSON.stringify([language,state.profiles,state.selectedId]);
+ if(render.profileKey!==profileKey){
+ render.profileKey=profileKey;
+ select.replaceChildren();const placeholder=el('option','',t('emptySelect'));placeholder.disabled=true;placeholder.value='';select.append(placeholder);for(const p of state.profiles){const option=el('option','',p.name+' · '+p.protocol);option.value=p.id;select.append(option);}select.value=state.selectedId||'';
+ }
+ select.disabled=locked;
  const selected=state.profiles.find(p=>p.id===state.selectedId);$('profile-info').textContent=selected?.server||'WireGuard · VLESS · Shadowsocks · OpenVPN';
  $('profile-info').title=selected?.protocol==='wireguard'?(state.language==='fa'?'محدودهٔ AllowedIPs حفظ می‌شود؛ دسترسی کامل اینترنت به سرور بستگی دارد.':'AllowedIPs are preserved; full internet access depends on your server.'):(selected?.notes||[]).join('\n');
- $('mode-apps').classList.toggle('selected',state.mode==='apps');$('mode-system').classList.toggle('selected',state.mode==='system');$('mode-apps').disabled=locked;$('mode-system').disabled=locked;
- $('add-app').disabled=locked;$('running-apps').disabled=locked;document.querySelectorAll('.import-trigger').forEach(e=>e.disabled=locked);
- appRows($('quick-app-list'),2);appRows($('apps-list'));renderRunningApps();renderProfiles();loadAppIcons();
+ for(const mode of ['single','apps','system']){
+  const button=$('mode-'+mode);
+  button.classList.toggle('selected',state.mode===mode);
+  button.setAttribute('aria-pressed',String(state.mode===mode));
+  button.disabled=!!locked;
+ }
+ $('apps-mode').disabled=!!locked;
+ $('add-app').disabled=!!locked;
+ $('running-apps').disabled=!!locked||$('running-apps').hasAttribute('aria-busy');
+ document.querySelectorAll('.import-trigger').forEach(e=>e.disabled=!!locked);
+ const listKey=JSON.stringify([state.apps,state.singleApp,state.mode,profileKey,!!locked]);
+ if(render.listKey!==listKey){
+  render.listKey=listKey;
+  quickApps();appRows($('apps-list'));renderRunningApps();renderProfiles();loadAppIcons();
+ }
+ if(page==='usage')renderUsage();
  if(state.update?.error&&render.lastUpdateError!==state.update.error)toast(t(state.update.error),true);render.lastUpdateError=state.update?.error;
  if(render.lastStatus&&render.lastStatus!==status&&['connected','disconnected'].includes(status))toast(t(status));
  render.lastStatus=status;
  if(state.connection.error && render.lastError!==state.connection.error){toast(t(state.connection.error),true);}render.lastError=state.connection.error;
 }
-function openImport(){$('import-dialog').showModal();$('profile-text').focus();}
+function openImport(){if(controlsLocked())return;$('import-error').textContent='';$('import-dialog').showModal();$('profile-text').focus();}
 function credentials(){return{username:$('vpn-username').value,password:$('vpn-password').value};}
 function clearImport(){$('profile-text').value='';$('vpn-username').value='';$('vpn-password').value='';}
-async function connect(){if(state.connection.status==='connected')await call('disconnect');else await call('connect');}
+async function connect(){
+ if(state.connection.status==='connected')await call('disconnect');
+ else if(state.mode==='single'&&!state.singleApp){navigate('apps');toast(t('selectSingle'),true);}
+ else await call('connect');
+}
 document.querySelectorAll('.nav-item').forEach(e=>e.addEventListener('click',()=>navigate(e.dataset.page)));
 document.querySelectorAll('.import-trigger').forEach(e=>e.addEventListener('click',openImport));
 $('close-import').addEventListener('click',()=>{$('import-dialog').close();clearImport();});
@@ -123,8 +229,10 @@ $('import-dialog').addEventListener('cancel',clearImport);
 $('file-import').addEventListener('click',async()=>{const result=await call('importFile',credentials());if(result){$('import-dialog').close();clearImport();}});
 $('import-form').addEventListener('submit',async event=>{event.preventDefault();$('paste-import').disabled=true;try{const result=await call('importText',$('profile-text').value,credentials());if(result){$('import-dialog').close();clearImport();}}finally{$('paste-import').disabled=false;}});
 $('profile-select').addEventListener('change',e=>{if(e.target.value)call('selectProfile',e.target.value);});
+$('mode-single').addEventListener('click',()=>call('preferences',{mode:'single'}));
+$('apps-mode').addEventListener('change',async event=>{if(!await call('preferences',{mode:event.target.value}))event.target.value=state.mode;});
 $('mode-apps').addEventListener('click',()=>call('preferences',{mode:'apps'}));$('mode-system').addEventListener('click',()=>call('preferences',{mode:'system'}));
-$('connect').addEventListener('click',connect);$('power').addEventListener('click',connect);
+$('connect').addEventListener('click',connect);
 $('manage-apps').addEventListener('click',()=>navigate('apps'));$('add-app').addEventListener('click',()=>call('addApp'));
 $('app-search').addEventListener('input',()=>{appRows($('apps-list'));renderRunningApps();});
 $('running-apps').addEventListener('click',async()=>{

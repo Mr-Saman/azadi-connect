@@ -26,3 +26,11 @@ The Windows installer places the application in a machine installation directory
 The renderer receives only the sanitized connection diagnostic and summarized firewall status. No automatic diagnostic upload is implemented. Startup failure, control-API failure and outbound-probe failure are distinct; a child exit during the probe cannot transition into a connected state.
 
 The recovery startup flag is processed before opening the DPAPI vault, so a broken or inaccessible vault does not prevent releasing application-owned filters. Uninstall releases the lock before removing the helper, and aborts without deleting files if recovery fails.
+
+## One app and usage history
+
+`routing.cjs` keeps a separate single executable alongside the multi-app list. The same scope is used for connection and WFP recovery. Before startup the chosen file must still resolve to the saved path. A quoted, anchored, case-insensitive RE2 expression matches the Windows executable path. The default route remains direct.
+
+The main process samples the authenticated local controller every 1.5 seconds and on orderly disconnect. The renderer gets a count of active VPN chains, never the controller connection list. Daily differences of engine-wide counters use local sample dates, including direct traffic the engine handled. A separate DPAPI vault stores dates and byte totals. Writes serialize every 15 seconds when dirty and flush on disconnect or normal exit. An unreadable history is preserved and an error is surfaced. A new session starts at zero.
+
+The update downloader uses a separate in-memory Electron session. The renderer session continues to block remote requests.

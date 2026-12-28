@@ -22,7 +22,13 @@ function buildConfig(profile, options, controller) {
   const isEndpoint = ['wireguard','openvpn-client'].includes(endpoint.type);
   const system = options.mode === 'system';
   const rules = system ? [{ port: 53, action: 'hijack-dns' }] : [];
-  if (options.mode === 'apps') rules.push({ process_path: apps, action: 'route', outbound: 'vpn' });
+  if (options.single) {
+    if (system || apps.length!==1) throw new AppError('selectSingle');
+    // sing-box's process_path map compares case-sensitively even on Windows.
+    // RE2 quotes every literal path character, with both ends anchored.
+    const literal=apps[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    rules.push({process_path_regex:['(?i)^'+literal+'$'],action:'route',outbound:'vpn'});
+  } else if (options.mode === 'apps') rules.push({ process_path: apps, action: 'route', outbound: 'vpn' });
   // Without a physical IPv6 default route, fail unselected TUN IPv6 quickly
   // so clients can use IPv4. Selected IPv6 stays inside the VPN over UDP4.
   if(!system && options.nativeIPv6===false)rules.push({inbound:'azadi-tun',ip_version:6,action:'reject'});

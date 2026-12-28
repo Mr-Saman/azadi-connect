@@ -29,8 +29,8 @@ const inputs=[
 try {
  for(const input of inputs) {
   const profile=importProfiles(input)[0];
-  for(const mode of ['apps','system']) {
-   const config=buildConfig(profile,{mode,apps:['C:\\Program Files\\Example\\example.exe']},{port:19090,secret:'test-only-not-a-production-secret'});
+  for(const mode of ['apps','single','system']) {
+   const config=buildConfig(profile,{mode:mode==='single'?'apps':mode,single:mode==='single',apps:['C:\\Program Files\\Example\\example.exe']},{port:19090,secret:'test-only-not-a-production-secret'});
    const file=path.join(directory,'config.json');await fs.writeFile(file,JSON.stringify(config));
    const result=spawnSync(executable,['check','-c',file],{encoding:'utf8',timeout:20000,windowsHide:true});
    if(result.status!==0)throw new Error(`${profile.protocol} / ${mode}: ${result.error?.message || result.stderr || result.stdout}`);

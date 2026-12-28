@@ -1,0 +1,78 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {Usage}=require('../app/lib/usage.cjs');
+const {Vault}=require('../app/lib/vault.cjs');
+const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
+const bytes=(download,upload=0)=>({download,upload});
+test('daily deltas survive restart and a reconnect without double counting or retaining metadata',async t=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'usage-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const store=new Vault(dir,{encryptString:v=>Buffer.from(v),decryptString:b=>b.toString(),isEncryptionAvailable:()=>true},'usage.vault');
+  const now=()=>new Date(2026,1,1,12);
+  const first=new Usage(store,now);
+  await first.load();
+  first.sample(bytes(100,10));
+  first.sample(bytes(100,10));
+  first.sample(bytes(-1,NaN));
+  first.sample({...bytes(115,22),server:'must not persist'});
+  first.start();
+  first.sample(bytes(20,3));
+  await first.flush();
+  assert.deepEqual(await store.read(),{days:{'2026-02-01':bytes(135,25)}});
+  const next=new Usage(store,now);
+  await next.load();
+  next.sample(bytes(12,1));
+  assert.deepEqual(next.summary().day,bytes(147,26));
+});
+test('local midnight, Saturday weekly rollover and calendar month boundaries are independent',()=>{
+  let now=new Date(2026,0,30,23,59);
+  const usage=new Usage({},()=>now);
+  usage.sample(bytes(5));
+  now=new Date(2026,0,31,0,0);
+  usage.sample(bytes(15));
+  assert.deepEqual(usage.summary().week,bytes(10));
+  assert.deepEqual(usage.summary().month,bytes(15));
+  now=new Date(2026,1,1,0,0);
+  usage.sample(bytes(20));
+  const {day,week,month,recent}=usage.summary();
+  assert.deepEqual(day,bytes(5));
+  assert.deepEqual(week,bytes(15));
+  assert.deepEqual(month,bytes(5));
+  assert.equal(recent.length,31);
+  assert.equal(recent[1].date,'2026-01-31');
+});
+test('reset counters, bounded retention, write failures and retries',async()=>{
+  let saved,fail=true;
+  const usage=new Usage({read:async()=>({days:{'2022-01-01':bytes(5)}}),write:async data=>{
+    if(fail)throw Error('disk');
+    saved=data;
+  }},()=>new Date(2026,0,1));
+  await usage.load();
+  usage.sample(bytes(1024,23));usage.sample(bytes(3,25));
+  await usage.flush();
+  assert.ok(usage.summary().error);
+  fail=false;
+  await usage.flush();
+  assert.equal(usage.summary().error,false);
+  assert.deepEqual(saved,{days:{'2026-01-01':bytes(1027,25)}});
+});
+test('unreadable history is never overwritten',async()=>{
+  let writes=0;
+  const usage=new Usage({read:async()=>{throw Error('locked');},write:async()=>{writes++;}});
+  await usage.load();
+  usage.sample(bytes(20));
+  await usage.flush();
+  assert.equal(writes,0);assert.ok(usage.summary().error);
+});
+test('slow writes serialize and keep samples received during a save',async()=>{
+  const results=[];
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  const usage=new Usage({write:async data=>{results.push(Object.values(data.days)[0]);await gate;}});
+  usage.sample(bytes(1));const first=usage.flush();
+  await new Promise(resolve=>setImmediate(resolve));
+  usage.sample(bytes(2));const second=usage.flush();
+  release();await Promise.all([first,second]);
+  assert.deepEqual(results,[bytes(1),bytes(2)]);
+});

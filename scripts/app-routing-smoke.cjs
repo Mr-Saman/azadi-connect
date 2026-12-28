@@ -5,6 +5,7 @@ const fs=require('node:fs/promises'),path=require('node:path'),net=require('node
 const assert=require('node:assert/strict');
 const {spawn,execFile}=require('node:child_process');
 const {promisify}=require('node:util');
+const {connectionOptions}=require('../app/lib/routing.cjs');
 const {buildConfig}=require('../app/lib/config.cjs');
 const {importProfiles}=require('../app/lib/importers.cjs');
 const {encodePolicy}=require('../app/lib/network-lock.cjs');
@@ -56,7 +57,8 @@ async function stopUpstream() {
   await new Promise(resolve=>upstream.listen(0,'127.0.0.1',resolve));
   const profile=importProfiles('http://127.0.0.1:'+upstream.address().port+'#Synthetic-upstream')[0];
   const port=await freePort(),secret='local-routing-fixture-only';
-  const config=buildConfig(profile,{mode:'apps',apps:[selected]},{port,secret});config.log.level='info';
+  const options=await connectionOptions({mode:'single',singleApp:selected,apps:[other]});
+  const config=buildConfig(profile,options,{port,secret});config.log.level='info';
   const filename=path.join(directory,'production-apps.json');await fs.writeFile(filename,JSON.stringify(config));
   child=spawn(path.join(core,'guardian.exe'),[path.join(core,'sing-box.exe'),filename],{stdio:['pipe','pipe','pipe'],windowsHide:true});
   child.on('error',e=>{logs+=e.message;});const collect=b=>{logs=(logs+b.toString()).slice(-16000);};child.stdout.on('data',collect);child.stderr.on('data',collect);
@@ -79,7 +81,7 @@ async function stopUpstream() {
   };
   await checkSelected();await checkOther('Kill Switch off');
   console.log('PASS production default TUN routes: selected HTTPS through upstream, unrelated HTTPS/DNS direct');
-  await fs.writeFile(policy,encodePolicy('apps',[selected]));await invoke('arm',policy);assert.equal((await invoke('status')).complete,true);
+  await fs.writeFile(policy,encodePolicy(options.mode,options.apps));await invoke('arm',policy);assert.equal((await invoke('status')).complete,true);
   await checkSelected();await checkOther('Kill Switch on');
   console.log('PASS app Kill Switch preserves unrelated HTTPS and both shared/raw DNS');
   await stopUpstream();
