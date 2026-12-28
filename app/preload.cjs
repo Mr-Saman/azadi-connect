@@ -4,6 +4,9 @@ const invoke = (channel,...args) => ipcRenderer.invoke(channel,...args);
 contextBridge.exposeInMainWorld('azadi',Object.freeze({
   update:action=>invoke('update',action), setTimer:minutes=>invoke('session-timer',minutes), state:()=>invoke('state'), importFile:credentials=>invoke('import-file',credentials),
   importText:(raw,credentials)=>invoke('import-text',raw,credentials),
+  addSubscription:(name,url)=>invoke('add-subscription',name,url),
+  refreshSubscription:id=>invoke('refresh-subscription',id),
+  removeSubscription:id=>invoke('remove-subscription',id),
   deleteProfile:id=>invoke('delete-profile',id), selectProfile:id=>invoke('select-profile',id),
   focusApp:filename=>invoke('focus-app',filename), addApp:()=>invoke('add-app'), removeApp:filename=>invoke('remove-app',filename),
   runningApps:()=>invoke('running-apps'), appIcons:()=>invoke('app-icons'), chooseApp:filename=>invoke('choose-app',filename),

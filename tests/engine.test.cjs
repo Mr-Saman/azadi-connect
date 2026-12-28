@@ -9,13 +9,14 @@ const {NetworkLock,encodePolicy}=require('../app/lib/network-lock.cjs');
 const profile={id:'test',endpoint:{type:'socks',server:'example.invalid',server_port:1080,password:'secret-test-123'}};
 function processFixture() {
  const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();child.stdin=new PassThrough();
+ child.stdin.once('finish',()=>child.emit('close',0,null));
  child.kill=()=>{setImmediate(()=>child.emit('close',0,null));};return child;
 }
 async function fixture(t,{onRun=()=>{},fetch}={}) {
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'azadi-engine-test-'));
  let child;
  const lock={calls:0,async arm(){this.calls++;}};
- const engine=new Engine(directory,directory,{networkLock:lock,spawn:(_,args)=>{
+ const engine=new Engine(directory,directory,{networkLock:lock,inspectNetwork:async()=>({ipv6:true}),spawn:(_,args)=>{
    const p=processFixture();
    if(args[0]==='check')setImmediate(()=>p.emit('close',0,null));
    else {child=p;setImmediate(()=>onRun(p));}return p;
@@ -44,7 +45,7 @@ test('engine exit during a successful probe must never become connected',async t
 test('a failed VPN probe keeps an already armed network lock and reports its own error',async t=>{
  const {engine,lock}=await fixture(t,{fetch:async url=>({ok:!url.includes('/delay'),status:504,json:async()=>({})})});
  await assert.rejects(engine.connect(profile,{mode:'system',killSwitch:true}),{code:'healthFailed'});
- assert.equal(lock.calls,2);assert.equal(engine.child,null);
+ assert.equal(lock.calls,4);assert.equal(engine.child,null);
  assert.match(engine.state.detail,/stage=probe/);assert.match(engine.state.detail,/504/);
 });
 test('an unavailable probe target falls back through the VPN and needs a real valid delay',async t=>{
@@ -118,4 +119,43 @@ test('disconnect samples short sessions and transient controller errors never re
  await engine.stop();
  assert.equal(engine.state.download,100);
  assert.equal(engine.state.upload,22);
+});
+
+test('temporary TUN conflict retries once with a fresh controller and no premature error',async t=>{
+ let attempts=0,controller;
+ const {engine,lock}=await fixture(t,{onRun:child=>{
+   if(++attempts===1){
+     controller=engine.controller;
+     child.stderr.write('FATAL start inbound/tun[azadi-tun]: configure tun interface: create adapter: Cannot create a file when that file already exists.');
+     child.emit('close',1,null);
+   }
+ },fetch:async()=>{
+   await new Promise(resolve=>setImmediate(resolve));
+   return {ok:true,json:async()=>({delay:19})};
+ }});
+ const states=[];engine.on('state',s=>states.push(s));
+ const result=await engine.connect(profile,{mode:'system',killSwitch:true});
+ assert.equal(attempts,2);assert.equal(result.status,'connected');assert.equal(result.retrying,false);
+ assert.notEqual(engine.controller.secret,controller.secret);
+ assert.equal(lock.calls,3);
+ assert.ok(states.some(s=>s.retrying&&s.status==='connecting'));
+ assert.ok(states.every(s=>!s.error&&!s.detail));
+});
+test('a repeated startup failure reports only the last redacted diagnostic',async t=>{
+ let runs=0;
+ const {engine}=await fixture(t,{onRun:child=>{
+   child.stderr.write('adapter failed secret-test-123');child.emit('close',++runs,null);
+ },fetch:async()=>{throw Error('offline');}});
+ const errors=[];engine.on('state',s=>{if(s.error)errors.push(s);});
+ await assert.rejects(engine.connect(profile,{mode:'system'}),{code:'coreFailed'});
+ assert.equal(runs,2);assert.equal(errors.length,1);
+ assert.match(errors[0].detail,/stage=startup\nexit=2/);
+ assert.doesNotMatch(errors[0].detail,/secret-test/);
+ assert.equal(engine.child,null);assert.equal(engine.busy,false);
+});
+test('integrity and invalid routing failures never retry',async t=>{
+ const {engine}=await fixture(t);
+ const states=[];engine.on('state',s=>states.push(s));
+ await assert.rejects(engine.connect(profile,{mode:'apps',apps:[]}),{code:'selectApps'});
+ assert.ok(!states.some(s=>s.retrying));
 });

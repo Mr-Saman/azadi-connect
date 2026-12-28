@@ -104,14 +104,50 @@
           <tbody id="history"></tbody></table>
         </section>
       </div>
-      <div id="view-profiles" class="view"><div class="panel list-panel"><div class="card-top"><h3 data-i18n="profiles"></h3><span class="protocol-pill">WireGuard · V2Ray · OpenVPN</span></div><div id="profiles-list"></div></div><div class="notice"><span data-icon="info"></span><p data-i18n="formatNotice"></p></div></div>
+      <div id="view-profiles" class="view">
+        <section class="library-hero">
+          <div class="library-status"><span data-icon="shield"></span><span data-i18n="activeProfile"></span></div>
+          <h2 id="profile-headline" dir="auto"></h2>
+          <p id="profile-description"></p>
+          <div class="button-row">
+            <button id="add-subscription" class="button"><span data-icon="link"></span><span data-i18n="addSubscription"></span></button>
+            <button class="button secondary import-trigger"><span data-icon="upload"></span><span data-i18n="importHint"></span></button>
+          </div>
+        </section>
+        <div class="profile-tools">
+          <label class="app-search" for="profile-search"><span data-icon="search"></span><span class="sr-only" data-i18n="searchProfiles"></span>
+            <input id="profile-search" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="searchProfiles">
+            <span class="search-count" id="profile-matches" aria-live="polite"></span>
+          </label>
+          <select id="group-filter"></select>
+        </div>
+        <div id="profiles-list"></div>
+        <details class="panel format-info"><summary data-i18n="supportedFormats"></summary><p class="muted" data-i18n="formatNotice"></p></details>
+      </div>
       <div id="view-apps" class="view"><div class="panel list-panel"><div class="card-top"><select id="apps-mode" aria-label="Routing"><option value="single" data-i18n="singleMode"></option><option value="apps" data-i18n="appsMode"></option><option value="system" data-i18n="systemMode"></option></select><div class="button-row"><button id="running-apps" class="button secondary"><span data-icon="refresh"></span><span data-i18n="runningApps"></span></button><button id="add-app" class="button"><span data-icon="plus"></span><span data-i18n="addApp"></span></button></div></div><label class="app-search" for="app-search"><span data-icon="search"></span><span class="sr-only" data-i18n="searchApps"></span><input id="app-search" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="searchApps"><span id="app-search-count" class="search-count" aria-live="polite"></span></label><p class="muted" id="route-hint"></p><div id="apps-list"></div></div><div class="notice"><span data-icon="info"></span><p data-i18n="appsNotice"></p></div><div id="running-list" class="panel list-panel hidden"></div></div>
       <div id="view-settings" class="view"><div class="panel list-panel settings-grid"><h3 data-i18n="settings"></h3><div class="setting-row"><div><strong data-i18n="language"></strong><p class="muted" data-i18n="languageSub"></p></div><div class="button-row"><button id="set-fa" class="button secondary">فارسی</button><button id="set-en" class="button secondary">English</button></div></div><div class="setting-row"><div><strong data-i18n="appearance"></strong><p class="muted" data-i18n="appearanceSub"></p></div><button id="set-theme" class="button secondary" data-i18n="toggleTheme"></button></div><div class="setting-row"><div><strong data-i18n="shortcuts"></strong><p class="muted" data-i18n="shortcutsSub"></p></div><button id="open-shortcuts" class="button secondary" data-i18n="showShortcuts"></button></div><div class="setting-row"><div><strong data-i18n="vault"></strong><p class="muted" data-i18n="vaultSub"></p></div><span class="protocol-pill" id="vault-state">DPAPI</span></div><div class="setting-row"><div><strong data-i18n="killSwitch"></strong><p class="muted" data-i18n="killSwitchSub"></p></div><input type="checkbox" role="switch" id="kill-switch" aria-label="Kill Switch"></div><div class="notice danger"><span data-icon="info"></span><p data-i18n="killNotice"></p></div><div class="notice"><span data-icon="globe"></span><p data-i18n="dnsNotice"></p></div><div class="setting-row"><div><strong data-i18n="updates"></strong><p class="muted" data-i18n="updatesSub"></p><span id="update-status" role="status"></span></div><button id="update-action" class="button secondary" data-i18n="checkUpdate"></button></div><div class="session-tools panel"><label for="session-timer" data-i18n="sessionTimer"></label><select id="session-timer"><option value="0" data-i18n="timerOff"></option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option></select><strong id="timer-remaining" dir="ltr"></strong><small data-i18n="timerHint"></small></div><div class="about"><strong>Azadi Connect <span>1.1.0</span></strong><p data-i18n="aboutCore"></p></div></div></div>
       </div>
       <footer><div class="footer-status"><span class="tiny-dot"></span><span id="footer-status"></span><span class="footer-divider">/</span><span>sing-box 1.14.3</span></div><div class="for-iran"><span>برای ایران <b class="heart">♥</b></span><span class="footer-divider">|</span><span dir="ltr">For Iran <b class="heart">♥</b></span></div></footer>
     </main>
   </div>
-  <dialog id="import-dialog"><form id="import-form"><div class="modal-heading"><div><span class="eyebrow" data-i18n="addConnection"></span><h2 data-i18n="importTitle"></h2></div><button type="button" id="close-import" class="icon-button" aria-label="Close">×</button></div><p class="muted" data-i18n="importDescription"></p><button type="button" id="file-import" class="file-drop"><span data-icon="upload"></span><strong data-i18n="chooseFile"></strong><small>.conf · .ovpn · .txt</small></button><div class="divider" data-i18n="orPaste"></div><label for="profile-text" data-i18n="pasteLabel"></label><textarea id="profile-text" dir="ltr" spellcheck="false" placeholder="vless://…  ss://…  vmess://…"></textarea><details><summary data-i18n="ovpnCredentials"></summary><div class="credentials"><label><span data-i18n="username"></span><input id="vpn-username" autocomplete="off" dir="ltr"></label><label><span data-i18n="password"></span><input id="vpn-password" type="password" autocomplete="off" dir="ltr"></label></div></details><p class="form-note" data-i18n="importPrivacy"></p><p role="alert" id="import-error"></p><button type="submit" class="button" id="paste-import"><span data-icon="plus"></span><span data-i18n="addProfiles"></span></button></form></dialog>
+  <dialog id="subscription-dialog" aria-labelledby="subscription-heading">
+    <form id="subscription-form" autocomplete="off">
+      <div class="modal-heading">
+        <h2 id="subscription-heading" data-i18n="addSubscription"></h2>
+        <button id="close-subscription" type="button" class="icon-button">×</button>
+      </div>
+      <p class="muted" data-i18n="subscriptionHint"></p>
+      <label for="group-name" data-i18n="groupName"></label>
+      <input id="group-name" dir="auto" maxlength="80" data-i18n-placeholder="groupPlaceholder">
+      <label for="group-url" data-i18n="subscriptionLink"></label>
+      <input id="group-url" type="password" dir="ltr" spellcheck="false" autocomplete="off" maxlength="4096" required placeholder="https://…">
+      <p class="form-note" data-i18n="subscriptionPrivacy"></p>
+      <p role="alert" id="subscription-error"></p>
+      <button id="submit-subscription" type="submit" class="button" data-i18n="saveSubscription"></button>
+    </form>
+  </dialog>
+  <dialog id="import-dialog"><form id="import-form"><div class="modal-heading"><div><span class="eyebrow" data-i18n="addConnection"></span><h2 data-i18n="importTitle"></h2></div><button type="button" id="close-import" class="icon-button" aria-label="Close">×</button></div><p class="muted" data-i18n="importDescription"></p><button type="button" class="button secondary" id="import-subscription"><span data-icon="link"></span><span data-i18n="addSubscription"></span></button><button type="button" id="file-import" class="file-drop"><span data-icon="upload"></span><strong data-i18n="chooseFile"></strong><small>.conf · .ovpn · .txt</small></button><div class="divider" data-i18n="orPaste"></div><label for="profile-text" data-i18n="pasteLabel"></label><textarea id="profile-text" dir="ltr" spellcheck="false" placeholder="vless://…  ss://…  vmess://…"></textarea><details><summary data-i18n="ovpnCredentials"></summary><div class="credentials"><label><span data-i18n="username"></span><input id="vpn-username" autocomplete="off" dir="ltr"></label><label><span data-i18n="password"></span><input id="vpn-password" type="password" autocomplete="off" dir="ltr"></label></div></details><p class="form-note" data-i18n="importPrivacy"></p><p role="alert" id="import-error"></p><button type="submit" class="button" id="paste-import"><span data-icon="plus"></span><span data-i18n="addProfiles"></span></button></form></dialog>
+  <div id="retry-message" class="hidden" role="status"><span data-icon="refresh"></span><span data-i18n="retryMessage"></span></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="i18n.js"></script><script src="icons.js"></script><script src="app.js"></script>
 </body>

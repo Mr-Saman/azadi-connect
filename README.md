@@ -26,6 +26,18 @@ Azadi Connect brings your own VPN profiles into one desktop interface. Choose in
 
 > 🤖 **This project was generated entirely with ChatGPT**, including the application code, interface design, documentation and build scripts. Independent third-party software—including sing-box, Electron and the fonts—belongs to its original authors and is credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+### On main · unreleased
+
+These changes are in source only. The published 1.1.0 installer is unchanged.
+
+- During connection setup, a failed engine startup (including a Windows TUN adapter conflict) or outbound probe triggers one retry after cleanup and a 2.5-second pause. A temporary message appears first. Only the second failure opens diagnostics. Invalid profiles, failed integrity checks and lock failures stop immediately.
+- Open **Profiles → Add subscription**. Paste the private HTTPS address from a trusted provider, optionally name the group, then choose **Fetch and save group**. In the regular import window, pasting a subscription path opens the same confirmation form.
+- Search by name, protocol or server. Choose a group from the filter, pick a profile card, refresh manually or remove the entire group. Each refresh replaces only that group's entries. If the selected server disappears, choose another explicitly.
+- Automatic sync checks for groups due every six hours while the app runs, with VPN disconnected and network lock released. Failures keep the previous list and automatic retry waits 15 minutes. A partial list imports supported entries and shows the number skipped.
+- Use a public HTTPS endpoint returning UTF-8 share links, one per line, optionally Base64 encoded. Limits are 2 MiB per response, 500 links and 500 total profiles. Redirects and local addresses are blocked. The URL is stored in the encrypted vault. Keep it private and remember that the provider sees your direct connection when syncing.
+
+[Profile library with sample data](docs/screenshots/profiles-fa.png)
+
 ### What changed in 1.1.0
 
 - **One app** is the default for new installations. Open Applications, choose an executable or a running process, then connect. A new pick replaces the previous target. Use **App list → Use only this app** to switch without losing your list. Existing installations keep their routing mode.
@@ -85,7 +97,7 @@ After connecting, open **Settings → Disconnect timer** and choose a duration. 
 
 \* SOCKS and plain HTTP do not inherently encrypt your traffic. Unsupported upstream traffic fails rather than being deliberately sent direct by a fallback rule.
 
-**Explicitly unsupported:** raw V2Ray/Xray/sing-box/Clash JSON or YAML, remote subscription fetching, XHTTP, legacy VMess headers/alterId, Shadowsocks plugins, OpenVPN TAP/MFA/encrypted private keys/external file references, scripts and plugins, proprietary VPN clients, IPsec and arbitrary “VPN extensions.” Unsupported options produce an error; no imported shell hooks are executed. Some non-security OpenVPN options such as verbosity and reconnect hints are intentionally ignored; see the importer source for the exact allowlist.
+**Explicitly unsupported:** raw V2Ray/Xray/sing-box/Clash JSON or YAML, XHTTP, legacy VMess headers/alterId, Shadowsocks plugins, OpenVPN TAP/MFA/encrypted private keys/external file references, scripts and plugins, proprietary VPN clients, IPsec and arbitrary “VPN extensions.” Unsupported options produce an error; no imported shell hooks are executed. Some non-security OpenVPN options such as verbosity and reconnect hints are intentionally ignored; see the importer source for the exact allowlist.
 
 ### 🎛️ Three routing modes
 
@@ -170,6 +182,17 @@ The initial implementation is developed in separate commits for the protocol cor
 
 > 🤖 **این پروژه تماما توسط ChatGPT تولید شده است**؛ شامل کد برنامه، طراحی رابط، مستندات و اسکریپت‌های ساخت. موتور sing-box، Electron و فونت‌ها پروژه‌های مستقلِ سازندگان خود هستند و نام و مجوزشان در [فهرست وابستگی‌ها](THIRD_PARTY_NOTICES.md) آمده است.
 
+### تغییرات شاخهٔ اصلی که هنوز منتشر نشده‌اند
+
+نصب‌کنندهٔ ۱٫۱٫۰ تغییری نکرده است. امکانات زیر فعلاً در کد پروژه هستند.
+
+- اگر راه‌اندازی موتور، ساخت آداپتور مجازی ویندوز یا آزمایش اتصال اولیه ناموفق باشد، برنامه ابتدا پیام کوتاهی نشان می‌دهد. بعد از پاک‌سازی و ۲٫۵ ثانیه مکث یک بار دیگر تلاش می‌کند. فقط در صورت شکست دوم جزئیات خطا باز می‌شود. خطای پروفایل، یکپارچگی موتور یا قفل شبکه بلافاصله نمایش داده می‌شود.
+- در **پروفایل‌ها ← افزودن اشتراک**، لینک خصوصی HTTPS ارائه‌دهندهٔ مورد اعتماد را وارد کن. نام گروه اختیاری است. «دریافت و ذخیرهٔ گروه» را بزن و از کارت‌های گروه، پروفایل دلخواهت را انتخاب کن. نام، سرور و پروتکل قابل جست‌وجو هستند.
+- دریافت خودکار هر شش ساعت در زمان اجرای برنامه، وقتی VPN قطع و قفل شبکه آزاد است انجام می‌شود. دکمهٔ به‌روزرسانی دستی هم کنار نام گروه است. اگر دریافت شکست بخورد، فهرست قبلی حفظ می‌شود و تلاش خودکار بعدی حداقل ۱۵ دقیقه بعد است. فهرست معتبر جایگزین همان گروه می‌شود. اگر پروفایل منتخب حذف شده باشد، باید خودت پروفایل دیگری را انتخاب کنی.
+- لینک باید فهرست متنی UTF-8 یا Base64 با یک لینک در هر خط برگرداند. حداکثر حجم ۲ مگابایت و سقف کل پروفایل‌ها ۵۰۰ است. تعداد لینک‌های پشتیبانی‌نشده در کنار گروه دیده می‌شود. آدرس‌های محلی و تغییر مسیر پذیرفته نمی‌شوند. لینک رمزگذاری می‌شود و ارائه‌دهنده هنگام دریافت، نشانی اینترنتی مستقیم تو را می‌بیند.
+
+![گروه اشتراک با اطلاعات نمونه](docs/screenshots/profiles-fa.png)
+
 ### امکانات نسخهٔ ۱٫۱٫۰
 
 - **یک برنامه** حالت پیش‌فرض نصب تازه است. در بخش «برنامه‌ها»، فایل اجرایی را انتخاب کن یا آن را از فهرست برنامه‌های در حال اجرا بردار. انتخاب بعدی جایگزین انتخاب قبلی می‌شود. در حالت «چند برنامه» هم می‌توانی روی «فقط همین برنامه» بزنی. فهرست قبلی و تنظیمات کاربران فعلی حفظ می‌شوند.
@@ -213,7 +236,7 @@ The initial implementation is developed in separate commits for the protocol cor
 | مدیریت برنامه‌ها | انتخاب `.exe`، آیکون فایل اجرایی و جست‌وجوی نام یا مسیر در فهرست منتخب و برنامه‌های در حال اجرا |
 | وضعیت | مصرف جلسه، تأخیر آزمایش اتصال و مدت اتصال |
 
-پشتیبانی یعنی مسیر ورود و ساخت کانفیگ پیاده‌سازی شده و با بررسی‌کنندهٔ موتور تطبیق داده شده است؛ تضمین سازگاری تمام سرورها نیست. **JSON/YAML خام، اشتراک آنلاین، XHTTP، افزونه‌های Shadowsocks، OpenVPN نوع TAP یا MFA، کلید خصوصی OpenVPN رمزدار، فایل‌های جانبی، اسکریپت و پلاگین و همهٔ پسوندهای اختصاصی VPN پشتیبانی نمی‌شوند.**
+پشتیبانی یعنی مسیر ورود و ساخت کانفیگ پیاده‌سازی شده و با بررسی‌کنندهٔ موتور تطبیق داده شده است؛ تضمین سازگاری تمام سرورها نیست. **JSON/YAML خام، XHTTP، افزونه‌های Shadowsocks، OpenVPN نوع TAP یا MFA، کلید خصوصی OpenVPN رمزدار، فایل‌های جانبی، اسکریپت و پلاگین و همهٔ پسوندهای اختصاصی VPN پشتیبانی نمی‌شوند.**
 
 ### 🎛️ تفاوت سه حالت اتصال
 
@@ -308,4 +331,4 @@ The generated bootstrap DNS transport now uses its own default direct dialer. An
 - **Linux / Node.js 24+:** `npm ci --ignore-scripts`, then `npm test`. Unit coverage includes import validation, routing configuration, engine lifecycle, preferences, timers, update checksums and translation parity.
 - **UI:** `npm run test:ui` uses Chromium and mocked desktop IPC. It does not validate Windows networking. Tests use a loopback-only HTTP fixture and regenerate screenshots under `docs/screenshots`. Set `AZADI_SCREENSHOT_DIR` to a scratch directory to preserve tracked screenshots.
 - **Windows:** follow the build instructions above and the pinned Windows CI workflow for native helpers, TUN/WFP routing, installer and real Electron startup.
-- **Current cloud review:** 44 unit tests and 20 browser UI tests pass. Browser tests use loopback HTTP, which is permitted by the managed Chromium policy, without changing production Electron navigation. See [validation details](docs/VALIDATION.md) for Windows workflow coverage and manual checks.
+- **Current cloud review:** 56 unit tests and 23 browser UI tests pass. Browser tests use loopback HTTP, which is permitted by the managed Chromium policy, without changing production Electron navigation. See [validation details](docs/VALIDATION.md) for Windows workflow coverage and manual checks.

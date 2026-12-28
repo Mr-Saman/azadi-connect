@@ -36,6 +36,7 @@ class Engine extends EventEmitter {
   constructor(coreDirectory, runtimeDirectory, services = {}) {
     super(); this.spawn=services.spawn||spawn; this.request=services.fetch||fetch; this.pause=services.pause||pause; this.networkLock=services.networkLock;
     this.inspectNetwork=services.inspectNetwork||inspectNetwork;
+    this.canRetry=services.canRetry||(()=>true);
     this.healthTargets=services.healthTargets||HEALTH_TARGETS;
     this.coreDirectory = coreDirectory; this.runtimeDirectory = runtimeDirectory;
     this.state = { status: 'disconnected', upload: 0, download: 0, latency: null, startedAt: null }; this.stopping = false; this.busy = false;
@@ -65,8 +66,33 @@ class Engine extends EventEmitter {
   }
   async connect(profile,options) {
     if(this.busy||this.child)throw new AppError('connectionBusy');
-    this.busy=true;this.stopping=false;
-    this.update({status:'connecting',vpnFlows:null,upload:0,download:0,latency:null,startedAt:null,error:null,detail:null,profileId:profile.id});
+    this.busy=true;
+    try {
+      this.update({status:'connecting',retrying:false,vpnFlows:null,upload:0,download:0,latency:null,startedAt:null,error:null,detail:null,profileId:profile.id});
+      for(let attempt=1;attempt<=2;attempt++) {
+        try {
+          this.stopping=false;
+          await this.startAttempt(profile,options);
+          return {...this.state};
+        } catch(error) {
+          // Wait for the guardian and the old session to finish before a fresh
+          // controller/config is allocated. Never disarm WFP during a retry.
+          await this.stop(false);
+          if(attempt===1 && error.retryable && this.canRetry()) {
+            this.update({retrying:true});
+            await this.pause(2500);
+            if(this.canRetry())continue;
+          }
+          throw error;
+        }
+      }
+    } catch(error) {
+      const failure=error instanceof AppError?error:new AppError('coreFailed');
+      this.update({status:'error',retrying:false,error:failure.code,detail:failure.message,latency:null,startedAt:null});
+      throw failure;
+    } finally { this.busy=false; }
+  }
+  async startAttempt(profile,options) {
     let stage='integrity',secrets=profileSecrets(profile),lastError='',termination='';
     const capture=b=>{lastError=scrub(lastError+String(b),secrets);};
     // Preserve the reason and stage even when unrelated app errors fill logs.
@@ -108,9 +134,9 @@ class Engine extends EventEmitter {
         if(this.child!==child)return;
         this.child=null;
         clearInterval(this.poll);
-        if(!this.stopping) {
+        if(!this.stopping && !this.busy) {
           this.update({status:'error',error:'coreFailed',detail:detail(),latency:null,startedAt:null});
-          if(!this.busy)this.clean().catch(()=>{});
+          fs.unlink(this.configFile).catch(()=>{});
         }
       });
       let ready=false;
@@ -137,15 +163,15 @@ class Engine extends EventEmitter {
       if(!health)throw new AppError('healthFailed',failures.join('\n'));
       if(ended||this.child!==child)throw new AppError('coreFailed');
       if(!health||!Number.isFinite(health.delay))throw new AppError('healthFailed','VPN probe returned no delay');
-      stage='running';this.update({status:'connected',latency:health.delay,startedAt:Date.now(),detail:null});
+      stage='running';this.update({status:'connected',retrying:false,latency:health.delay,startedAt:Date.now(),detail:null});
       this.poll=setInterval(()=>this.readTraffic(child),1500);
     } catch(e) {
       const error=e instanceof AppError?e:new AppError('coreFailed',e.code?'system='+e.code:'Engine operation failed');
-      const diagnostic=detail(error);await this.stop(false);
-      this.update({status:'error',error:error.code,detail:diagnostic,latency:null,startedAt:null});
-      throw new AppError(error.code,diagnostic);
-    } finally { this.busy=false; }
-    return {...this.state};
+      const failure=new AppError(error.code,detail(error));
+      failure.retryable=(stage==='startup'||stage==='probe') &&
+        ['coreFailed','healthFailed'].includes(error.code);
+      throw failure;
+    }
   }
   async readTraffic(child, timeout=1800) {
     if (!child || this.child!==child || this.reading) return;
@@ -172,10 +198,14 @@ class Engine extends EventEmitter {
     if (child && child===this.child) {
       // Closing stdin stops the guardian on Windows, which first sends a
       // console CTRL_BREAK to sing-box for orderly adapter/route cleanup.
+      const closed=new Promise(resolve=>child.once('close',resolve));
       if(process.platform==='win32')child.stdin.end('stop');else child.kill('SIGINT');
-      await Promise.race([new Promise(r=>child.once('close',r)),pause(5500)]);
-      if (this.child === child) { child.kill('SIGKILL'); await Promise.race([new Promise(r=>child.once('close',r)),pause(1000)]); }
-      this.child = null;
+      await Promise.race([closed,pause(5500)]);
+      if(this.child===child){
+        child.kill('SIGKILL');
+        await Promise.race([closed,pause(1000)]);
+      }
+      if(this.child===child)throw new AppError('engineTimeout');
     }
     await this.clean();
     if(reset) this.update({ status:'disconnected',error:null,detail:null,latency:null,startedAt:null });

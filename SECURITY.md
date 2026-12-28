@@ -12,7 +12,9 @@ This is an early preview, not an audited privacy product. An **optional persiste
 - Official pinned upstream archive SHA-256; per-launch binary integrity checks. Local administrators can replace the entire installed application, so these checks do not defeat an already compromised administrator account.
 - Loopback-only authenticated control API with a random per-session token.
 - A native Windows Job Object guardian supervises the managed core; this does not guarantee zero route/DNS side effects on every Windows failure mode.
-- No telemetry, remote subscription fetching, account backend or automatic update channel.
+- No telemetry or account backend. Packaged Windows builds check GitHub for releases. Download and installation require user action.
+- On main, adding a subscription authorizes recurring direct HTTPS requests to the chosen provider while disconnected and unlocked. Treat the URL as a password. It stays in the user-encrypted vault and is excluded from state snapshots. Provider-controlled profiles may change on refresh. Only subscribe to trusted providers.
+- Subscription requests have a 15-second deadline and a 2 MiB response limit. The downloader uses a separate HTTPS client without browser cookies or redirect following. Literal and DNS-resolved addresses are filtered before socket connection. The app parses supported share links only. It never evaluates scripts or loads remote engine JSON.
 
 ## Persistent Kill Switch boundaries
 
@@ -35,3 +37,5 @@ Never post private keys, credentials, production profiles or unredacted traffic 
 این نسخه ممیزی امنیتی مستقل نشده است. Kill Switch اختیاری و به‌صورت پیش‌فرض خاموش است؛ اگر روشن نباشد توقف موتور می‌تواند اینترنت مستقیم را برگرداند. اگر مسلح شده باشد، فیلترهای ویندوز تا بازیابی صریح باقی می‌مانند. پروفایل‌ها روی دیسک با DPAPI رمزگذاری می‌شوند، اما فایل موقت موتور هنگام اجرا متن ساده و دارای ACL محدود است. این فایل پس از خروج عادی یا اجرای بعدی پاک می‌شود و ممکن است پس از قطع برق باقی بماند. برنامه برای مدیریت تونل با دسترسی Administrator اجرا می‌شود.
 
 کلید خصوصی، رمز عبور، کانفیگ واقعی و لاگ حساس را در Issue عمومی منتشر نکن. آزمایش عملی IPv4/IPv6، DNS، پردازش‌های کمکی و رفتار قطع اتصال روی ویندوز ضروری است.
+
+لینک خصوصی اشتراک را مانند رمز عبور محرمانه نگه دار. ثبت اشتراک به برنامه اجازه می‌دهد هنگام قطع VPN و آزاد بودن قفل شبکه به‌صورت دوره‌ای با ارائه‌دهنده تماس بگیرد. فقط از ارائه‌دهندهٔ مورد اعتماد اشتراک بگیر.

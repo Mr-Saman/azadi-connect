@@ -250,3 +250,82 @@ test('splash exits after success, offline failure or timeout and never masks rec
  await expect(page.locator('#splash')).toBeHidden();
  await expect(page.locator('#restore-network')).toBeEnabled();
 });
+
+test('retry stays transient, keeps controls locked and only shows final diagnostics on failure',async({page})=>{
+ await page.evaluate(()=>window.pushState({connection:{status:'connecting',retrying:true}}));
+ await expect(page.locator('#retry-message')).toBeVisible();
+ await expect(page.locator('#connection-error')).toBeHidden();
+ await expect(page.locator('#connect')).toBeDisabled();
+ await expect(page.locator('#add-subscription')).toBeDisabled();
+ await page.evaluate(()=>window.pushState({connection:{status:'connected',latency:24}}));
+ await expect(page.locator('#retry-message')).toBeHidden();
+ await expect(page.locator('#connection-error')).toBeHidden();
+ await page.evaluate(()=>window.pushState({connection:{status:'error',error:'coreFailed',detail:'stage=startup\nexit=2'}}));
+ await expect(page.locator('#error-detail')).toContainText('exit=2');
+});
+test('subscription group cards, refresh, local profiles, search, bilingual layout and removal',async({page})=>{
+ await page.evaluate(()=>{
+  const profiles=[
+   {name:'Frankfurt • 01',protocol:'vless',server:'de.example'},
+   {name:'Amsterdam • 02',protocol:'trojan',server:'nl.example'},
+   {name:'Stockholm • 03',protocol:'vmess',server:'se.example'},
+   {name:'Oslo • 04',protocol:'shadowsocks',server:'no.example'}
+  ].map((p,i)=>({...p,id:String(i),groupId:'g'}));
+  const local={id:'local-id',protocol:'wireguard',name:'Home',server:'home.example'};
+  const g={id:'g',name:'اروپا',updatedAt:Date.UTC(2026,1,1)};
+  const deliver=patch=>{window.pushState(patch);return {ok:true,data:true};};
+  window.azadi.addSubscription=async(name,url)=>{
+   if(name!==g.name||!url.endsWith('fixture-secret'))throw Error();
+   const data={...state,subscriptions:[g],profiles:[local,...profiles],selectedId:'0'};
+   window.pushState(data);return {ok:true,data};
+  };
+  window.azadi.refreshSubscription=async()=>deliver({subscriptions:[{...g,skipped:2}],profiles:[local,...profiles.slice(0,2)]});
+  window.azadi.removeSubscription=async()=>deliver({subscriptions:[],profiles:[local],selectedId:null});
+ });
+ await page.locator('[data-page=profiles]').click();
+ await page.locator('#add-subscription').click();
+ await page.locator('#group-name').fill('اروپا');
+ await page.locator('#group-url').fill('https://provider.example/sub/fixture-secret');
+ await page.locator('#submit-subscription').click();
+ await expect(page.locator('#subscription-dialog')).toBeHidden();
+ await expect(page.locator('#group-url')).toHaveValue('');
+ await expect(page.locator('body')).not.toContainText('fixture-secret');
+ await expect(page.locator('#profile-select optgroup')).toHaveCount(2);
+ await expect(page.locator('.server-card')).toHaveCount(4);
+ await expect(page.locator('.chosen')).toContainText('Frankfurt');
+ await page.locator('#toast button').click();
+ await page.screenshot({path:path.join(screenshots,'profiles-fa.png'),animations:'disabled'});
+ await page.locator('#profile-search').fill('TROJAN');
+ await expect(page.locator('.server-card')).toHaveCount(1);
+ await page.locator('.server-select').click();
+ await expect(page.locator('#profile-headline')).toContainText('Amsterdam');
+ await page.locator('#profile-search').clear();
+ await page.locator('#language').click();
+ await page.setViewportSize({width:980,height:740});
+ await page.locator('#theme').click();
+ await page.locator('#group-filter').selectOption('');
+ await expect(page.locator('.server-card')).toHaveCount(5);
+ expect(await page.locator('#workspace-content').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
+ await page.locator('.sync-group').click();
+ await expect(page.locator('.group-warn')).toContainText('2 unsupported');
+ await expect(page.locator('.server-card')).toHaveCount(3);
+ page.once('dialog',dialog=>dialog.accept());
+ await page.locator('.group-heading .remove').click();
+ await expect(page.locator('.server-card')).toHaveCount(1);
+ await expect(page.locator('.server-card')).toContainText('Home');
+});
+test('subscription URLs in ordinary import require explicit confirmation and show safe inline failures',async({page})=>{
+ await page.evaluate(()=>{
+  window.azadi.addSubscription=async()=>{window.subCalls=(window.subCalls||0)+1;return {ok:false,error:'subscriptionFailed'};};
+ });
+ await page.locator('.import-trigger').first().click();
+ await page.locator('#profile-text').fill('https://provider.example/sub/test');
+ await page.locator('#paste-import').click();
+ await expect(page.locator('#subscription-dialog')).toBeVisible();
+ expect(await page.evaluate(()=>window.subCalls)).toBeUndefined();
+ await expect(page.locator('#group-url')).toHaveAttribute('type','password');
+ await page.locator('#submit-subscription').click();
+ await expect(page.locator('#subscription-error')).toContainText('دریافت اشتراک');
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#group-url')).toHaveValue('');
+});

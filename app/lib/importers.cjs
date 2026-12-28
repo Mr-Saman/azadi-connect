@@ -110,7 +110,9 @@ function link(raw, name) {
   let u; try { u = new URL(raw); } catch { fail('Invalid share link'); }
   const proto = u.protocol.slice(0, -1); const type = proto === 'hy2' ? 'hysteria2' : proto;
   if (!['vless','trojan','hysteria2','tuic','socks','socks5','http','https'].includes(type)) fail('Unsupported share link protocol');
+  if(['http','https'].includes(type)&&u.pathname!=='/') fail('Use Add subscription for subscription URLs.');
   const p = u.searchParams;
+  if(p.get('headerType')==='none')p.delete('headerType');
   const allowedQueries = new Set(['type','network','security','sni','peer','alpn','fp','pbk','sid','path','host','serviceName','flow','encryption','allowInsecure','insecure','obfs','obfs-password','congestion_control','udp_relay_mode']);
   for (const k of p.keys()) if (!allowedQueries.has(k)) fail(`Unsupported share link option: ${k}`);
   if (p.has('encryption') && p.get('encryption') !== 'none') fail('Unsupported VLESS encryption');

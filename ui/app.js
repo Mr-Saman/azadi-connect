@@ -40,9 +40,9 @@ async function call(name,...args){
  if(!api){toast(t('preview'));return null;}
  try{
   const result=await api[name](...args);
-  if(!result?.ok){const key=result?.error || 'operationFailed';let message=t(key);if(key==='invalidProfile'&&result.detail&&result.detail!==key)message+='\n'+result.detail;if($('import-dialog').open)$('import-error').textContent=message;else toast(message,true);return null;}
+  if(!result?.ok){const key=result?.error || 'operationFailed';let message=t(key);if(key==='invalidProfile'&&result.detail&&result.detail!==key)message+='\n'+result.detail;if($('subscription-dialog').open&&name==='addSubscription')$('subscription-error').textContent=message;else if($('import-dialog').open)$('import-error').textContent=message;else toast(message,true);return null;}
   if(result.data?.connection){state=result.data;render();}return result.data;
- }catch{toast(t('operationFailed'),true);return null;}
+ }catch{if(name==='addSubscription')$('subscription-error').textContent=t('subscriptionFailed');else toast(t('operationFailed'),true);return null;}
 }
 function navigate(value){page=value;if(page==='usage')renderUsage();document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+page));document.querySelectorAll('.nav-item').forEach(e=>e.classList.toggle('active',e.dataset.page===page));updateTitles();$('workspace-content').scrollTop=0;}
 function updateTitles(){$('page-title').textContent=t(page+'Title');$('page-subtitle').textContent=t(page+'Sub');}
@@ -151,10 +151,143 @@ function renderRunningApps(){
   add.addEventListener('click',()=>call('chooseApp',filename));row.append(appAvatar(filename),meta,add);target.append(row);
  }
 }
-function renderProfiles(){
- const target=$('profiles-list');target.replaceChildren();if(!state.profiles.length){empty(target,'noProfiles','noProfilesSub',{label:'import',click:openImport});return;}
- for(const p of state.profiles){const row=el('div','item-row');row.append(iconElement('globe','app-avatar'));const meta=el('div','item-meta');meta.append(el('strong','',p.name),el('small','',p.server));row.append(meta,el('span','protocol-pill',p.protocol));const actions=el('div','row-actions');const select=el('button','button secondary',t(p.id===state.selectedId?'selected':'select'));select.disabled=['connected','connecting'].includes(state.connection.status)||!!state.networkLock?.active||!!state.networkLock?.unknown||p.id===state.selectedId;select.addEventListener('click',()=>call('selectProfile',p.id));const remove=el('button','icon-button remove');remove.innerHTML=window.icon('trash');remove.setAttribute('aria-label',t('delete')+' '+p.name);remove.disabled=['connected','connecting'].includes(state.connection.status)||!!state.networkLock?.active||!!state.networkLock?.unknown;remove.addEventListener('click',()=>{if(window.confirm(t('confirmDelete')))call('deleteProfile',p.id);});actions.append(select,remove);row.append(actions);target.append(row);}
+function profileGroups(){
+ return [{id:'local',name:t('localGroup')},...(state.subscriptions||[])].map(group=>({
+  ...group,items:state.profiles.filter(p=>(p.groupId||'local')===group.id)
+ })).filter(g=>g.items.length);
 }
+function profileCard(p){
+ const selected=state.selectedId===p.id;
+ const card=el('article','server-card'+(selected?' chosen':''));
+ const select=el('button','server-select');
+ select.type='button';
+ select.disabled=!!controlsLocked();
+ select.setAttribute('aria-pressed',String(selected));
+ select.title=p.name+' · '+p.server;
+ select.onclick=()=>{if(!selected)call('selectProfile',p.id);};
+ const meta=el('span','server-meta');
+ const title=el('bdi','',p.name);
+ const address=el('bdi','',p.server);
+ address.dir='ltr';
+ meta.append(title,address);
+ const label=el('span','server-protocol',p.protocol.toUpperCase());
+ const color=['wireguard','vless','vmess','trojan','shadowsocks','tuic','hysteria2'].indexOf(p.protocol);
+ card.dataset.tone=String((color+1)%4);
+ const badge=el('span','server-badge',p.protocol.slice(0,2).toUpperCase());
+ select.append(badge,meta,label);
+ if(selected){
+  const check=iconElement('check','server-check');
+  check.append(el('span','sr-only',t('selected')));
+  select.append(check);
+ }
+ card.append(select);
+ if(!p.groupId){
+  const remove=iconElement('trash');
+  const button=el('button','icon-button remove');
+  button.append(remove);
+  button.disabled=!!controlsLocked();
+  button.setAttribute('aria-label',t('delete')+' '+p.name);
+  button.onclick=()=>{if(window.confirm(t('confirmDelete')))call('deleteProfile',p.id);};
+  card.append(button);
+ }
+ return card;
+}
+function groupHeading(group,count){
+ const head=el('header','group-heading');
+ head.append(iconElement(group.id==='local'?'layers':'link','group-mark'));
+ const copy=el('div','group-copy');
+ const name=el('h3');
+ name.append(el('bdi','',group.name),el('span','count',count.toLocaleString(state.language)));
+ copy.append(name);head.append(copy);
+ if(group.id==='local')return head;
+ const updated=new Date(group.updatedAt).toLocaleString(state.language,{dateStyle:'medium',timeStyle:'short'});
+ copy.append(el('small','',t('lastSync')+' · '+updated));
+ if(group.skipped)copy.append(el('small','group-warn',group.skipped.toLocaleString(state.language)+' '+t('skipped')));
+ if(group.error)copy.append(el('small','group-warn',t('syncFailed')));
+ const sync=el('button','button secondary sync-group');
+ sync.append(iconElement('refresh'),el('span','',t(group.refreshing?'refreshing':'syncGroup')));
+ sync.setAttribute('aria-busy',String(!!group.refreshing));
+ sync.disabled=!!(controlsLocked()||group.refreshing);
+ sync.onclick=async()=>{if(await call('refreshSubscription',group.id))toast(t('syncOK'));};
+ const remove=el('button','icon-button remove');
+ remove.append(iconElement('trash'));
+ remove.setAttribute('aria-label',t('removeGroup')+' '+group.name);
+ remove.disabled=sync.disabled;
+ remove.onclick=()=>{if(window.confirm(t('confirmGroup')))call('removeSubscription',group.id);};
+ head.append(sync,remove);
+ return head;
+}
+function renderProfiles(){
+ const target=$('profiles-list'),filter=$('group-filter'),search=$('profile-search');
+ const groups=profileGroups();
+ const selected=state.profiles.find(p=>p.id===state.selectedId);
+ $('profile-headline').textContent=selected?.name||t(state.profiles.length?'chooseProfile':'createLibrary');
+ $('profile-description').textContent=selected?[selected.protocol.toUpperCase(),selected.server,groups.find(g=>g.id===(selected.groupId||'local'))?.name].join('   ·   '):t('profileIntro');
+ $('add-subscription').disabled=!!controlsLocked();
+ $('group-filter').setAttribute('aria-label',t('allGroups'));
+ const previous=filter.value;
+ filter.replaceChildren(new Option(t('allGroups'),''));
+ for(const group of groups)filter.append(new Option(group.name,group.id));
+ if(groups.some(g=>g.id===previous))filter.value=previous;
+ filter.disabled=!groups.length;
+ search.disabled=!groups.length;
+ const query=search.value.trim().toLowerCase();
+ let count=0;
+ target.replaceChildren();
+ for(const group of groups){
+  if(filter.value&&filter.value!==group.id)continue;
+  const items=group.items.filter(p=>[p.name,p.protocol,p.server,group.name].some(v=>v?.toLowerCase().includes(query)));
+  if(!items.length)continue;
+  count+=items.length;
+  const section=el('section','server-group'),cards=el('div','server-grid');
+  for(const p of items)cards.append(profileCard(p));
+  section.append(groupHeading(group,items.length),cards);
+  target.append(section);
+ }
+ $('profile-matches').textContent=count.toLocaleString(state.language);
+ if(groups.length&&!count)empty(target,'noProfileMatches','noMatchesSub');
+}
+$('profile-search').addEventListener('input',renderProfiles);
+$('group-filter').addEventListener('change',renderProfiles);
+function openSubscription(value=''){
+ if(controlsLocked())return;
+ $('subscription-error').textContent='';
+ $('group-url').value=value;
+ $('subscription-dialog').showModal();
+ $(value?'group-name':'group-url').focus();
+}
+$('add-subscription').onclick=()=>openSubscription();
+$('close-subscription').onclick=()=>$('subscription-dialog').close();
+$('subscription-dialog').addEventListener('close',()=>$('subscription-form').reset());
+$('subscription-dialog').addEventListener('cancel',e=>{if($('submit-subscription').disabled)e.preventDefault();});
+$('subscription-form').onsubmit=async e=>{
+ e.preventDefault();
+ const submit=$('submit-subscription');
+ if(submit.disabled)return;
+ $('subscription-error').textContent='';
+ submit.textContent=t('refreshing');
+ const fields=[submit,$('close-subscription'),$('group-url'),$('group-name')];
+ fields.forEach(field=>field.disabled=true);
+ try{
+  const result=await call('addSubscription',$('group-name').value.trim(),$('group-url').value.trim());
+  if(result){
+   $('subscription-dialog').close();
+   $('profile-search').value='';
+   $('group-filter').value=result.subscriptions.at(-1).id;
+   renderProfiles();navigate('profiles');toast(t('groupAdded'));
+  }
+ }finally{
+  fields.forEach(field=>field.disabled=false);
+  submit.textContent=t('saveSubscription');
+ }
+};
+function subscriptionFromImport(){
+ const value=$('profile-text').value.trim();
+ $('import-dialog').close();clearImport();
+ openSubscription(/^https:\/\/\S+$/i.test(value)?value:'');
+}
+$('import-subscription').onclick=subscriptionFromImport;
+
 // The updater lives in the main process. Leaving the intro never cancels it
 // or starts another check. Keep recovery and window controls reachable.
 const intro={started:0,done:false};
@@ -204,10 +337,20 @@ function render(){
  $('language').textContent=language==='fa'?'EN ⇄':'فا ⇄';$('profile-count').textContent=state.profiles.length.toLocaleString(language==='fa'?'fa-IR':'en-US');
  const status=state.connection.status;const active=status==='connected';const busy=status==='connecting';const locked=active||busy||state.networkLock?.active||state.networkLock?.unknown;
  $('orbital').className='connection-card '+status;
- for(const [id,key] of Object.entries({'apps-mode':'routing',language:'languageToggle',theme:'toggleTheme','close-import':'close','win-close':'hideTray','win-max':'toggleMax','win-min':'minimize','kill-switch':'killSwitch'})){
+ for(const [id,key] of Object.entries({'apps-mode':'routing',language:'languageToggle',theme:'toggleTheme','close-import':'close','close-subscription':'close','win-close':'hideTray','win-max':'toggleMax','win-min':'minimize','kill-switch':'killSwitch'})){
   $(id).setAttribute('aria-label',t(key));
  }
  $('status-title').textContent=t(status);$('status-caption').textContent=t(status+'Caption');$('connect-label').textContent=t(active?'disconnect':busy?'connecting':'connect');
+ const retrying=busy&&state.connection.retrying;
+ if(retrying&&!render.retrying){
+  $('retry-message').classList.remove('hidden');
+  render.retryTimer=setTimeout(()=>$('retry-message').classList.add('hidden'),4200);
+ }else if(!retrying){
+  clearTimeout(render.retryTimer);
+  $('retry-message').classList.add('hidden');
+ }
+ render.retrying=retrying;
+ if(retrying)$('status-title').textContent=t('retryTitle');
  if(active&&state.mode==='single'&&state.connection.vpnFlows!=null){
   const n=state.connection.vpnFlows;
   $('status-caption').textContent=n?t('vpnFlows')+' · '+n.toLocaleString(language):t('waitingFlow');
@@ -229,10 +372,15 @@ function render(){
  $('copy-diagnostics').disabled=!state.connection.detail;
  $('footer-status').textContent=t(lock.unknown||lock.complete===false?'lockUnknown':active?'connected':protectedNetwork?(lock.mode==='system'?'lockedSystem':'lockedApps'):status==='error'?'error':'direct');$('vault-state').textContent=state.encryption?'DPAPI':'—';
  const select=$('profile-select');
- const profileKey=JSON.stringify([language,state.profiles,state.selectedId]);
+ const profileKey=JSON.stringify([language,state.profiles,state.selectedId,state.subscriptions]);
  if(render.profileKey!==profileKey){
  render.profileKey=profileKey;
- select.replaceChildren();const placeholder=el('option','',t('emptySelect'));placeholder.disabled=true;placeholder.value='';select.append(placeholder);for(const p of state.profiles){const option=el('option','',p.name+' · '+p.protocol);option.value=p.id;select.append(option);}select.value=state.selectedId||'';
+ select.replaceChildren();const placeholder=el('option','',t('emptySelect'));placeholder.disabled=true;placeholder.value='';select.append(placeholder);for(const group of profileGroups()){
+  const section=el('optgroup');section.label=group.name;
+  for(const p of group.items)section.append(new Option(p.name+' · '+p.protocol,p.id));
+  select.append(section);
+ }
+ select.value=state.selectedId||'';
  }
  select.disabled=locked;
  const selected=state.profiles.find(p=>p.id===state.selectedId);$('profile-info').textContent=selected?.server||'WireGuard · VLESS · Shadowsocks · OpenVPN';
@@ -259,6 +407,13 @@ function render(){
  if(state.connection.error && render.lastError!==state.connection.error){toast(t(state.connection.error),true);}render.lastError=state.connection.error;
 }
 function openImport(){if(controlsLocked())return;$('import-error').textContent='';$('import-dialog').showModal();$('profile-text').focus();}
+function finishImport(){
+ $('import-dialog').close();
+ clearImport();
+ $('profile-search').value='';
+ $('group-filter').value='';
+ renderProfiles();
+}
 function credentials(){return{username:$('vpn-username').value,password:$('vpn-password').value};}
 function clearImport(){$('profile-text').value='';$('vpn-username').value='';$('vpn-password').value='';}
 async function connect(){
@@ -270,8 +425,13 @@ document.querySelectorAll('.nav-item').forEach(e=>e.addEventListener('click',()=
 document.querySelectorAll('.import-trigger').forEach(e=>e.addEventListener('click',openImport));
 $('close-import').addEventListener('click',()=>{$('import-dialog').close();clearImport();});
 $('import-dialog').addEventListener('cancel',clearImport);
-$('file-import').addEventListener('click',async()=>{const result=await call('importFile',credentials());if(result){$('import-dialog').close();clearImport();}});
-$('import-form').addEventListener('submit',async event=>{event.preventDefault();$('paste-import').disabled=true;try{const result=await call('importText',$('profile-text').value,credentials());if(result){$('import-dialog').close();clearImport();}}finally{$('paste-import').disabled=false;}});
+$('file-import').addEventListener('click',async()=>{const result=await call('importFile',credentials());if(result)finishImport();});
+$('import-form').addEventListener('submit',async event=>{event.preventDefault();
+ const raw=$('profile-text').value.trim();
+ if(/^https:\/\/\S+$/i.test(raw)){
+  try{const u=new URL(raw);if(u.pathname!=='/'||(!u.username&&u.search))return subscriptionFromImport();}catch{}
+ }
+ $('paste-import').disabled=true;try{const result=await call('importText',$('profile-text').value,credentials());if(result)finishImport();}finally{$('paste-import').disabled=false;}});
 $('profile-select').addEventListener('change',e=>{if(e.target.value)call('selectProfile',e.target.value);});
 $('mode-single').addEventListener('click',()=>call('preferences',{mode:'single'}));
 $('apps-mode').addEventListener('change',async event=>{if(!await call('preferences',{mode:event.target.value}))event.target.value=state.mode;});

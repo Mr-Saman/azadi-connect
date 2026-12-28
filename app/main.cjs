@@ -19,7 +19,8 @@ const {Updater}=require('./lib/updater.cjs');
 const {validatePreferences}=require('./lib/preferences.cjs');
 const {Usage,dateKey}=require('./lib/usage.cjs');
 const {routing,connectionOptions,executable}=require('./lib/routing.cjs');
-let updater, usage, savedData, trayKey;
+const {Subscriptions,createGroup,removeGroup}=require('./lib/subscriptions.cjs');
+let updater, usage, savedData, trayKey, subscriptions;
 let window, tray, vault, engine, networkLock, data, quitting = false, writeQueue = Promise.resolve();
 const uiPath=path.join(__dirname,'../ui/index.html');
 const uiUrl=pathToFileURL(uiPath).href;
@@ -48,7 +49,8 @@ app.on('second-instance',(_,args)=>{
 });
 function snapshot() {
   return { version:app.getVersion(), startupCheck:app.isPackaged&&process.platform==='win32', platform:process.platform, disconnectAt:sessionTimer.deadline, update:updater?.state,
-    profiles:data.profiles.map(p=>({id:p.id,name:p.name,protocol:p.protocol,notes:p.notes,server:p.endpoint.server || p.endpoint.peers?.[0]?.address || p.endpoint.servers?.[0]?.server || ''})),
+    subscriptions:subscriptions?.summary()||[],
+    profiles:data.profiles.map(p=>({id:p.id,groupId:p.groupId,name:p.name,protocol:p.protocol,notes:p.notes,server:p.endpoint.server || p.endpoint.peers?.[0]?.address || p.endpoint.servers?.[0]?.server || ''})),
     apps:data.apps, singleApp:data.singleApp, usage:usage.summary(), selectedId:data.selectedId, mode:data.mode, language:data.language, theme:data.theme || 'dark',
     killSwitch:!!data.killSwitch, networkLock:{...networkLock.state}, connection:{...engine.state}, encryption:safeStorage.isEncryptionAvailable(), coreVersion:'1.14.3' };
 }
@@ -58,7 +60,20 @@ async function save() {
   catch(e) { data=structuredClone(savedData); notify(); throw e; }
   notify(); return snapshot();
 }
-function idle() { if(engine.child || engine.busy || networkLock.state.active || networkLock.state.unknown) throw new AppError('disconnectFirst'); }
+function available() {
+  return !quitting && !engine.child && !engine.busy && !networkLock.state.active && !networkLock.state.unknown;
+}
+function idle() { if(!available())throw new AppError('disconnectFirst'); }
+// Only queue the vault mutation. A slow provider must never block disconnect or recovery.
+function commitSubscription(change){
+  const task=writeQueue.then(async()=>{
+    idle();
+    change(data);
+    await save();
+  });
+  writeQueue=task.catch(()=>{});
+  return task;
+}
 function handler(name, fn, mutation = false) {
   ipcMain.handle(name,async(event,...args)=>{
     if(event.sender !== window.webContents || event.senderFrame?.url !== uiUrl) return {ok:false,error:'untrustedWindow'};
@@ -104,7 +119,21 @@ function wireHandlers() {
     return importRaw(await fs.readFile(file,'utf8'),path.basename(file),credentials);
   },true);
   handler('import-text',async(raw,credentials)=>importRaw(raw,'',credentials),true);
-  handler('delete-profile',async id=>{idle();data.profiles=data.profiles.filter(p=>p.id!==id);if(data.selectedId===id)data.selectedId=data.profiles[0]?.id;return save();},true);
+  handler('add-subscription',async(name,url)=>{
+    await subscriptions.sync(createGroup(name,url),true);
+    return snapshot();
+  });
+  handler('refresh-subscription',async id=>{
+    await subscriptions.sync(data.subscriptions?.find(g=>g.id===id));
+    return snapshot();
+  });
+  handler('remove-subscription',async id=>{
+    idle();
+    removeGroup(data,id);
+    subscriptions.failures.delete(id);
+    return save();
+  },true);
+  handler('delete-profile',async id=>{idle();if(data.profiles.find(p=>p.id===id)?.groupId)throw new AppError('operationFailed');data.profiles=data.profiles.filter(p=>p.id!==id);if(data.selectedId===id)data.selectedId=data.profiles[0]?.id;return save();},true);
   handler('select-profile',async id=>{idle();if(!data.profiles.some(p=>p.id===id))throw new AppError('invalidProfile');data.selectedId=id;return save();},true);
   const add=async (filename,focus=false)=>{
     idle();
@@ -230,7 +259,7 @@ app.whenReady().then(async()=>{
     const next=dateKey(new Date());
     if(day!==next || failed!==usage.failed){day=next;notify();}
   },15000).unref();
-  engine=new Engine(coreDirectory,path.join(vault.directory,'runtime'),{networkLock});
+  engine=new Engine(coreDirectory,path.join(vault.directory,'runtime'),{networkLock,canRetry:()=>!quitting});
   await engine.initialize();
   try{await networkLock.refreshForStartup(routing(data));if(networkLock.state.active)data.killSwitch=true;}catch{networkLock.state={...networkLock.state,unknown:true,error:'killSwitchFailed'};}
   engine.on('state',state=>{
@@ -255,7 +284,12 @@ app.whenReady().then(async()=>{
   // The UI session blocks all remote URLs, including its own net.fetch calls.
   const updates=session.fromPartition('azadi-updates');
   updater=new Updater(app.getVersion(),path.join(app.getPath('userData'),'updates'),(...args)=>updates.fetch(...args),notify);
+  subscriptions=new Subscriptions({read:()=>data,commit:commitSubscription,available,notify});
   wireHandlers(); await window.loadFile(uiPath);window.show();
+  if(process.platform==='win32'){
+    setTimeout(()=>subscriptions.refreshDue(),5000).unref();
+    setInterval(()=>subscriptions.refreshDue(),60000).unref();
+  }
   if(app.isPackaged&&process.platform==='win32'){
     if(!updater.busy&&updater.state.status==='idle')updater.run('check').catch(()=>{});
   }

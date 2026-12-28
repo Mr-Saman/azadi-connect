@@ -1,5 +1,7 @@
 'use strict';
 const paths={
+link:'<path d="M10 13a5 5 0 0 0 7.6.5l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.6-.5l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>',
+check:'<path d="m5 12 5 5L20 7"/>',
 chart:'<path d="M3 3v18h18M8 16v-5m5 5V4m5 12V8"/>',
 focus:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="4"/>',
 star:'<path d="m12 3 2.8 5.7 6.3.9-4.5 4.4 1.1 6.3L12 17.3l-5.7 3 1.1-6.3L2.9 9.6l6.3-.9z"/>',
