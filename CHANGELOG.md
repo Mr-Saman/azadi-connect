@@ -1,5 +1,15 @@
 # Changelog · تغییرات 🚀
 
+## 1.2.0
+
+- Route selected services across applications and optionally bypass the VPN for listed Iranian IPv4 and IPv6 destinations.
+- Add searchable subscription groups with encrypted HTTPS links and six-hour refresh while disconnected and unlocked.
+- Retry transient engine startup and probe failures once after cleanup.
+- Check Windows network lock filters every 15 seconds during protected connections and attempt repair when filters are missing or incomplete.
+- Add Mount Damavand artwork and expand routing, DNS, UI and Windows recovery tests.
+
+مسیریابی هفت سرویس، اتصال مستقیم اختیاری به IPهای ایران، اشتراک‌های گروهی، تلاش مجدد اتصال، پایش قفل شبکه و طرح دماوند.
+
 ## 1.1.0
 
 - Check for updates at launch with a skippable animation and immediate access to network recovery.

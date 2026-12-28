@@ -4,7 +4,7 @@
 
 # Azadi Connect · آزادی کانکت
 
-**Windows 10/11 x64** · **فارسی / English** · **GPL-3.0-or-later** · **v1.1.0**
+**Windows 10/11 x64** · **فارسی / English** · **GPL-3.0-or-later** · **v1.2.0**
 
 [Download for Windows · دانلود نسخهٔ ویندوز](https://github.com/Mr-Saman/azadi-connect/releases/latest)
 
@@ -26,9 +26,9 @@ Azadi Connect brings your own VPN profiles into one desktop interface. Choose in
 
 > 🤖 **This project was generated entirely with ChatGPT**, including the application code, interface design, documentation and build scripts. Independent third-party software—including sing-box, Electron and the fonts—belongs to its original authors and is credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-### On main · unreleased
+### What changed in 1.2.0
 
-These changes are in source only. The published 1.1.0 installer is unchanged.
+[Release notes](docs/releases/v1.2.0.md) · [Download 1.2.0](https://github.com/Mr-Saman/azadi-connect/releases/tag/v1.2.0)
 
 - **Applications → Services** routes checked services across apps. Choose OpenAI, Claude, Spotify, YouTube, Telegram, Gemini or Radio Javan. For example, check only OpenAI and Radio Javan to leave other traffic direct. Select at least one service before connecting. The app remembers your executable list separately.
 - **Settings → Direct connections to Iranian IPs** is off by default. When enabled it takes precedence over other traffic selections for matching destination IPs, including in entire-system mode. See the [offline IPv4 and IPv6 snapshot report](docs/IRAN_IPS.md). Registration and physical location can differ.
@@ -69,10 +69,10 @@ After connecting, open **Settings → Disconnect timer** and choose a duration. 
 
 ### 🪟 Install on Windows
 
-1. Open this repository’s **Releases** page and download `Azadi-Connect-1.1.0-Windows-x64-Setup.exe` from the [latest release](https://github.com/Mr-Saman/azadi-connect/releases/latest).
+1. Open this repository’s **Releases** page and download `Azadi-Connect-1.2.0-Windows-x64-Setup.exe` from the [latest release](https://github.com/Mr-Saman/azadi-connect/releases/latest).
 2. Run the installer and accept the Windows Administrator/UAC request. The installer supports reinstall/upgrade over an existing installation and preserves your profiles. Its finish page offers **Run Azadi Connect** (checked by default) and **Show shortcut to pin to Start or taskbar**.
 3. Open **Azadi Connect → Add profile**. Import your configuration, or paste a share link.
-4. Choose **One app**, **App list** or **Entire system**. In an app mode, select the actual `.exe` files in Applications.
+4. Choose **One app**, **App list**, **Services** or **Entire system**. In an app mode, select the actual `.exe` files in Applications.
 5. Click **Connect**. A connection is marked verified only after a request through the VPN outbound succeeds.
 
 🔐 Profiles are encrypted for the current Windows account with DPAPI. They are never committed, uploaded to GitHub or sent to an Azadi service. You supply your own functioning server; this project does not provide free VPN servers or accounts.
@@ -108,7 +108,7 @@ After connecting, open **Settings → Disconnect timer** and choose a duration. 
 
 - **One app** checks the selected file before connecting. Only its full path matches, ignoring case. Another program with the same filename in a different folder stays direct. The optional app lock protects that same path.
 - **App list** — exact executable-path rules go through the VPN. Other application traffic is forwarded directly. Add helper executables separately where an app uses them. Close old app connections after changing routing.
-- **Services** (source build) uses HTTP Host, TLS and QUIC names, DNS mappings and known Telegram ranges. Ordinary DNS for selected domains uses the VPN. Other ordinary DNS goes directly to `1.1.1.1`. Reopen existing connections. Private DNS, encrypted names, shared IPs, new hosts and third-party CDNs can lead to missed or incorrect matches. Unmatched traffic defaults to direct. Use executable scope to protect an entire app.
+- **Services** uses HTTP Host, TLS and QUIC names, DNS mappings and known Telegram ranges. Ordinary DNS for selected domains uses the VPN. Other ordinary DNS goes directly to `1.1.1.1`. Reopen existing connections. Private DNS, encrypted names, shared IPs, new hosts and third-party CDNs can lead to missed or incorrect matches. Unmatched traffic defaults to direct. Use executable scope to protect an entire app.
 - **Entire system:** the default outbound is the VPN for traffic captured by the TUN interface, including IPv4 and IPv6. WireGuard `AllowedIPs` are preserved; a private-network-only profile cannot become a full internet VPN by changing the UI switch.
 
 **WireGuard compatibility:** IPv4 peers with an automatic source port use a connected UDP transport without opening an unnecessary IPv6 socket. Peer hostnames stay inside the core’s bootstrap resolver, including when a persistent system lock is active. On IPv4-only networks, hostname peers use A records and the UDP4 client transport; saved keys, tunnel addresses and AllowedIPs are preserved. IPv6-only peer endpoints still need a working native IPv6 path. On networks without a physical IPv6 default route, unrelated TUN IPv6 fails quickly so apps can retry IPv4; selected IPv6 stays inside the VPN.
@@ -155,7 +155,7 @@ To create the installable Windows EXE:
 npm run build:win
 ```
 
-Output: `dist/Azadi-Connect-1.1.0-Windows-x64-Setup.exe`.
+Output: `dist/Azadi-Connect-1.2.0-Windows-x64-Setup.exe`.
 
 The download script pins **sing-box 1.14.3** and its official archive SHA-256. It never silently selects “latest.” The native guardian is compiled from the included C source, then its hash is recorded. The application rechecks both binaries before connecting. Installer branding, version information and the Administrator manifest are embedded with a JavaScript PE resource editor; Wine is not required for packaging on Linux.
 
@@ -168,7 +168,7 @@ npm run test:ui
 
 ### 🚀 Releases & development history
 
-The Windows workflow runs on pushes/PRs, manually, and when a release is published. A version tag publishes its matching GitHub Release only after all Windows checks pass. It runs the unit and bilingual UI suites, compiles both native helpers, validates 44 generated configurations, starts eight DNS/mode combinations and checks HTTP and TLS service selection against isolated local exits. Disposable Windows integration tests exercise actual production app-mode default routes, selected HTTPS through a synthetic upstream, unrelated HTTPS and fresh/shared/raw DNS with the lock off/on, upstream failure and core crash. A real two-peer WireGuard fixture sends encrypted traffic with physical IPv6 disabled, checks adapter rebind and rejects a wrong key. It also exercises persistent system filtering, recovery, real installation, reinstall over a running app, shortcut identity and data preservation. On a published `v1.1.0` release it uploads the EXE, SHA-256 list and pinned upstream source archive to that release. The tag must match `package.json`.
+The Windows workflow runs on pushes/PRs, manually, and when a release is published. A version tag publishes its matching GitHub Release only after all Windows checks pass. It runs the unit and bilingual UI suites, compiles both native helpers, validates 44 generated configurations, starts eight DNS/mode combinations and checks HTTP and TLS service selection against isolated local exits. Disposable Windows integration tests exercise actual production app-mode default routes, selected HTTPS through a synthetic upstream, unrelated HTTPS and fresh/shared/raw DNS with the lock off/on, upstream failure and core crash. A real two-peer WireGuard fixture sends encrypted traffic with physical IPv6 disabled, checks adapter rebind and rejects a wrong key. It also exercises persistent system filtering, recovery, real installation, reinstall over a running app, shortcut identity and data preservation. On a published `v1.2.0` release it uploads the EXE, SHA-256 list and pinned upstream source archive to that release. The tag must match `package.json`.
 
 The initial implementation is developed in separate commits for the protocol core, desktop UI, validation, documentation and release packaging. Release binaries are generated from the checked-out commit, not committed into Git history.
 
@@ -188,9 +188,9 @@ The initial implementation is developed in separate commits for the protocol cor
 
 > 🤖 **این پروژه تماما توسط ChatGPT تولید شده است**؛ شامل کد برنامه، طراحی رابط، مستندات و اسکریپت‌های ساخت. موتور sing-box، Electron و فونت‌ها پروژه‌های مستقلِ سازندگان خود هستند و نام و مجوزشان در [فهرست وابستگی‌ها](THIRD_PARTY_NOTICES.md) آمده است.
 
-### تغییرات شاخهٔ اصلی که هنوز منتشر نشده‌اند
+### امکانات نسخهٔ ۱٫۲٫۰
 
-نصب‌کنندهٔ ۱٫۱٫۰ تغییری نکرده است. امکانات زیر فعلاً در کد پروژه هستند.
+[توضیحات نسخه](docs/releases/v1.2.0.md) · [دریافت نسخهٔ ۱٫۲٫۰](https://github.com/Mr-Saman/azadi-connect/releases/tag/v1.2.0)
 
 - در **برنامه‌ها ← سرویس‌ها** از بین OpenAI، Claude، Spotify، YouTube، Telegram، Gemini و رادیو جوان دست‌کم یک مورد را انتخاب کن. اگر فقط OpenAI و رادیو جوان را تیک بزنی، بقیهٔ ترافیک مستقیم می‌ماند. فهرست فایل‌های اجرایی جداگانه حفظ می‌شود.
 - گزینهٔ **تنظیمات ← اتصال مستقیم به IPهای ایران** پیش‌فرض خاموش است. اگر آن را روشن کنی، مقصدهای داخل فهرست حتی در حالت کل سیستم مستقیم وصل می‌شوند. [گزارش منابع و تاریخ فهرست IPv4 و IPv6](docs/IRAN_IPS.md) را ببین. ثبت یک IP در ایران لزوماً محل فیزیکی آن را نشان نمی‌دهد.
@@ -218,13 +218,13 @@ The initial implementation is developed in separate commits for the protocol cor
 
 ### 🪟 روش نصب و استفاده
 
-۱. از بخش **Releases** فایل `Azadi-Connect-1.1.0-Windows-x64-Setup.exe` را از [جدیدترین نسخه](https://github.com/Mr-Saman/azadi-connect/releases/latest) دریافت کن.
+۱. از بخش **Releases** فایل `Azadi-Connect-1.2.0-Windows-x64-Setup.exe` را از [جدیدترین نسخه](https://github.com/Mr-Saman/azadi-connect/releases/latest) دریافت کن.
 
 ۲. نصب‌کننده را اجرا کن؛ راه‌اندازی تونل به تأیید دسترسی Administrator ویندوز نیاز دارد. نصب روی نسخهٔ موجود هم پشتیبانی می‌شود. در پایان، تیک **اجرای آزادی کانکت** و گزینهٔ **نمایش میانبر برای پین به Start یا تسک‌بار** را داری.
 
 ۳. در برنامه روی **افزودن پروفایل** بزن. فایل `.conf`، `.ovpn` یا `.txt` را انتخاب کن یا لینک اتصال را بچسبان. برای OpenVPN دارای `auth-user-pass`، پیش از انتخاب فایل، نام کاربری و رمز را در بخش مربوط وارد کن.
 
-۴. از بین «یک برنامه»، «چند برنامه» و «کل سیستم» انتخاب کن. برای دو حالت اول فایل اجرایی واقعی برنامه را مشخص کن.
+۴. از بین «یک برنامه»، «چند برنامه»، «سرویس‌ها» و «کل سیستم» انتخاب کن. برای دو حالت اول فایل اجرایی واقعی برنامه را مشخص کن.
 
 ۵. روی **اتصال** بزن. وضعیت متصل زمانی نمایش داده می‌شود که درخواست آزمایشی از خروجی VPN موفق باشد.
 
@@ -256,7 +256,7 @@ The initial implementation is developed in separate commits for the protocol cor
 
 - **یک برنامه** پیش از اتصال فایل انتخابی را بررسی می‌کند. قانون مسیریابی به مسیر کامل همان فایل محدود است و به بزرگی و کوچکی حروف حساس نیست. فایل هم‌نام در پوشهٔ دیگر مستقیم وصل می‌شود. قفل اختیاری هم فقط همین مسیر را پوشش می‌دهد.
 - **چند برنامه** — مسیر دقیق فایل اجرایی مبنای قانون است. برنامه‌های دیگر مستقیم متصل می‌شوند. برای برنامه‌های چندپردازشی، فایل‌های کمکی مرتبط را هم اضافه کن و اتصال‌های قبلی را ببند و دوباره باز کن.
-- **سرویس‌ها** در کد فعلی از نام در HTTP، TLS و QUIC، نگاشت DNS و بازه‌های شناخته‌شدهٔ تلگرام استفاده می‌کند. DNS عادی دامنه‌های منتخب از VPN و بقیه مستقیم از `1.1.1.1` می‌گذرد. اتصال‌های قبلی را دوباره باز کن. DNS خصوصی، رمزگذاری نام، IP مشترک یا تغییر میزبان‌ها می‌تواند باعث خطای تشخیص شود. مقصد ناشناخته مستقیم می‌رود. برای پوشش کامل یک برنامه از حالت انتخاب فایل اجرایی استفاده کن.
+- **سرویس‌ها** از نام در HTTP، TLS و QUIC، نگاشت DNS و بازه‌های شناخته‌شدهٔ تلگرام استفاده می‌کند. DNS عادی دامنه‌های منتخب از VPN و بقیه مستقیم از `1.1.1.1` می‌گذرد. اتصال‌های قبلی را دوباره باز کن. DNS خصوصی، رمزگذاری نام، IP مشترک یا تغییر میزبان‌ها می‌تواند باعث خطای تشخیص شود. مقصد ناشناخته مستقیم می‌رود. برای پوشش کامل یک برنامه از حالت انتخاب فایل اجرایی استفاده کن.
 - **کل سیستم:** خروجی پیش‌فرض ترافیک گرفته‌شده توسط تونل، VPN است. محدودهٔ `AllowedIPs` در فایل WireGuard حفظ می‌شود؛ پروفایل مخصوص شبکهٔ داخلی با این گزینه به VPN کامل اینترنت تبدیل نمی‌شود.
 
 **سازگاری WireGuard:** برای سرورهای IPv4 با پورت خروجی خودکار از مسیر UDP متصل استفاده می‌شود و سوکت اضافی IPv6 باز نمی‌شود. نام سرور در موتور و با DNS اولیهٔ همان حالت پیدا می‌شود، حتی وقتی قفل پایدار کل سیستم فعال است. در شبکهٔ فاقد مسیر IPv6، برای نام سرور از رکورد A و مسیر UDP4 استفاده می‌شود؛ کلیدها، آدرس داخل تونل و AllowedIPs فایل اصلی حفظ می‌شوند. سرورِ فقط IPv6 همچنان به مسیر IPv6 سالم نیاز دارد. اگر مسیر پیش‌فرض IPv6 فیزیکی موجود نباشد، ترافیک IPv6 برنامه‌های غیرمنتخب سریع رد می‌شود تا برنامه بتواند IPv4 را امتحان کند؛ IPv6 برنامه‌های منتخب داخل VPN می‌ماند.

@@ -1,6 +1,6 @@
 # Validation · اعتبارسنجی
 
-Source checks on **main** after 1.1.0. Engine: **sing-box 1.14.3**.
+Release checks for **1.2.0**. Engine: **sing-box 1.14.3**.
 
 ## Checks
 

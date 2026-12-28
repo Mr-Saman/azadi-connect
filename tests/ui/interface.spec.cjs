@@ -10,7 +10,7 @@ test.beforeAll(async()=>{server=await startUiServer(path.join(root,'ui'));});
 test.afterAll(async()=>{await server?.close();});
 test.beforeEach(async({page})=>{
  await page.addInitScript(icon=>{
-  let state={version:'1.1.0',profiles:[],apps:[],language:'fa',theme:'dark',mode:'apps',connection:{status:'disconnected',upload:0,download:0},encryption:true};
+  let state={version:'1.2.0',profiles:[],apps:[],language:'fa',theme:'dark',mode:'apps',connection:{status:'disconnected',upload:0,download:0},encryption:true};
   if(sessionStorage.getItem('startup')){
    Object.assign(state,{startupCheck:true,update:{status:'checking'}},JSON.parse(sessionStorage.getItem('startup')));
   }
@@ -129,7 +129,7 @@ test('session timer is disabled until connected and update center exposes downlo
  await page.locator('[data-page=settings]').click();
  await expect(page.locator('#session-timer')).toBeDisabled();
  await page.evaluate(async()=>{
-  window.azadi.state=async()=>({ok:true,data:{version:'1.1.0',profiles:[],apps:[],language:'en',theme:'dark',mode:'apps',connection:{status:'connected',startedAt:Date.now()},update:{status:'available',version:'0.5.0'}}});
+  window.azadi.state=async()=>({ok:true,data:{version:'1.2.0',profiles:[],apps:[],language:'en',theme:'dark',mode:'apps',connection:{status:'connected',startedAt:Date.now()},update:{status:'available',version:'0.5.0'}}});
   await call('state');
  });
  await expect(page.locator('#session-timer')).toBeEnabled();
