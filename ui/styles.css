@@ -223,3 +223,40 @@ html[lang=fa] :is(h1,h2,.nav-label,.state-badge,.brand strong) {letter-spacing:n
 @media(prefers-reduced-motion:reduce) {
  *,*::before,*::after {animation:none!important;transition:none!important}
 }
+
+/* The introduction covers the workspace, leaving native window actions visible. */
+#splash {
+ position:fixed;inset:34px 0 0;z-index:5;overflow:hidden;
+ background:linear-gradient(165deg,#070f23 6%,#0b245a 63%,#2174be);
+ display:grid;place-items:center;isolation:isolate;color:#f6fcff;
+}
+.launch-glow,.launch-art {position:absolute;inset:0;pointer-events:none;z-index:-1}
+.launch-glow {
+ background:radial-gradient(ellipse at 50% 40%,#216bbdaa,transparent 58%);
+ animation:glow 4s ease-in-out infinite alternate;
+}
+.launch-art {
+ background:url(assets/alborz.svg) right bottom / auto 55% no-repeat;
+ opacity:.54;mask-image:linear-gradient(to top,#000 5%,transparent 55%);
+ animation:rise 1.65s cubic-bezier(.15,.65,.25,1);
+}
+.launch-center {display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding-bottom:5vh;animation:enter .48s both}
+.launch-mark svg {width:clamp(145px,22vh,230px);height:auto;stroke:none;filter:drop-shadow(0 0 15px #65dcff48)}
+.guide {stroke:#d9faff26;stroke-width:1}
+.sweep {stroke:#7dfade;stroke-width:3;stroke-dasharray:125 380;transform-origin:center;animation:spin 1.65s linear infinite}
+.inner {stroke:#8ab9ff;stroke-width:1.5;stroke-dasharray:30 18 2 14;animation:spin 6s linear reverse infinite}
+.draw {stroke:#e2ffff;stroke-width:10;stroke-dasharray:235;animation:draw 1.1s cubic-bezier(.19,.62,.34,1) both}
+#launch-brand {font:600 clamp(32px,5vh,58px) Inter;letter-spacing:-.05em}
+#launch-status {font-size:16px;color:#d4eaff;min-height:28px}
+.launch-meter {width:232px;height:3px;overflow:hidden;background:#d3fbff30;margin:6px 0 17px}
+.launch-meter span {display:block;width:100%;height:100%;background:#76f6da}
+[data-stage=checking] .launch-meter span {animation:scan 1.25s ease-in-out infinite}
+[data-stage=error] .launch-meter span {background:#ffc988}
+#skip-launch {color:#ebf8ff;background:#172a5380;border:1px solid #b1dbff73}
+#skip-launch:hover {background:#335692}
+#review-update {color:#12306c;background:#82f6e5}
+#update-badge {margin-inline-start:auto;color:var(--mint)}
+@keyframes rise {from{opacity:0;translate:0 12%}}
+@keyframes glow {to{transform:scale(1.3);opacity:.68}}
+@keyframes draw {from{stroke-dashoffset:235}}
+@keyframes scan {0%{transform:translateX(-100%) scaleX(.24)}50%{transform:scaleX(.65)}100%{transform:translateX(100%) scaleX(.24)}}

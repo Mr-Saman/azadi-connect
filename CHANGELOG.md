@@ -2,6 +2,7 @@
 
 ## 1.1.0
 
+- Check for updates at launch with a skippable animation and immediate access to network recovery.
 - Redesign the bilingual desktop with Metro tiles, a local Alborz illustration and reduced-motion support.
 - Add a dedicated single executable route, retained app lists, matching lock scope and live VPN flow count.
 - Persist encrypted daily traffic totals and show weekly and monthly summaries.

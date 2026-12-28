@@ -21,7 +21,7 @@ function checksum(text,name){
 class Updater{
  constructor(current,directory,request,notify=()=>{}){this.current=current;this.directory=directory;this.request=request;this.notify=notify;this.state={status:'idle'};}
  update(changes){Object.assign(this.state,changes);this.notify();}
- async response(url){const r=await this.request(url,{headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(180000)});if(!r.ok)throw new AppError('updateFailed');return r;}
+ async response(url){const r=await this.request(url,{headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(url===API?12000:180000)});if(!r.ok)throw new AppError('updateFailed');return r;}
  async run(action){
  if(this.busy)throw new AppError('updateBusy');this.busy=true;
  try{

@@ -8,7 +8,7 @@ Version: **1.1.0**. Engine: **sing-box 1.14.3**.
 | --- | --- |
 | `npm test` | 44 checks including usage persistence, calendar boundaries, exact single-app scope, protocol parsing, rejected unsafe/unsupported inputs, exact app-path rules, DNS routing policy and redaction behavior |
 | `npm run check:engine` | 33 generated profile/mode combinations accepted by the pinned engine’s checker |
-| `npm run test:ui` | 17 checks including one-app selection, usage, reduced motion, RTL/LTR, local fonts, themes, fixed chrome, overview fitting 980×740 and 1240×850, scrolling long lists, search, icons/fallback, localized support and shortcut/pin action, errors and safe text rendering |
+| `npm run test:ui` | 20 checks including update splash outcomes, skip, lock recovery, one-app selection, usage, reduced motion, RTL/LTR, local fonts, themes, fixed chrome, overview fitting 980×740 and 1240×850, scrolling long lists, search, icons/fallback, localized support and shortcut/pin action, errors and safe text rendering |
 | `npm run test:startup` | Six actual generated DNS/mode combinations initialize without deprecated cache warnings or the invalid direct-detour fatal error; synthetic WireGuard endpoint, no TUN or host DNS/route changes |
 | `node scripts/guardian-smoke.cjs` (Windows) | Managed child exits and local API closes after normal parent stop and abrupt guardian termination |
 | `node scripts/network-lock-smoke.cjs` (disposable Windows runner only) | Real Wintun startup, TCP through an isolated /32 route, TUN permit, persistent per-app/system WFP block after core crash, unselected app access, malformed-policy preservation, engine exception, staged helper replacement with protection preserved, and explicit recovery |

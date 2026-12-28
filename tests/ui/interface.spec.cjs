@@ -11,8 +11,11 @@ test.afterAll(async()=>{await server?.close();});
 test.beforeEach(async({page})=>{
  await page.addInitScript(icon=>{
   let state={version:'1.1.0',profiles:[],apps:[],language:'fa',theme:'dark',mode:'apps',connection:{status:'disconnected',upload:0,download:0},encryption:true};
+  if(sessionStorage.getItem('startup')){
+   Object.assign(state,{startupCheck:true,update:{status:'checking'}},JSON.parse(sessionStorage.getItem('startup')));
+  }
   const response=()=>Promise.resolve({ok:true,data:structuredClone(state)});
-  window.azadi={state:response,onState:()=>{},preferences:changes=>{Object.assign(state,changes);return response();},importText:raw=>{state.profiles.push({id:'example',name:raw,protocol:'vless',server:'example.invalid'});state.selectedId='example';return response();},selectProfile:id=>{state.selectedId=id;return response();},deleteProfile:()=>{state.profiles=[];return response();},connect:()=>Promise.resolve({ok:false,error:'selectApps'}),disconnect:response,window:response,openProject:response,appIcons:()=>Promise.resolve({ok:true,data:state.apps.map(path=>({path,icon}))}),runningApps:()=>Promise.resolve({ok:true,data:[{path:'C:\\Example\\example.exe',name:'example.exe',icon},{path:'C:\\Tools\\Reader.exe',name:'Reader.exe',icon:null},{path:'C:\\Browser\\firefox.exe',name:'firefox.exe',icon}]}),chooseApp:p=>{if(state.mode==='single')state.singleApp=p;else state.apps.push(p);return response();},
+  window.azadi={state:response,onState:fn=>{window.pushState=patch=>fn(structuredClone(Object.assign(state,patch)));},preferences:changes=>{Object.assign(state,changes);return response();},importText:raw=>{state.profiles.push({id:'example',name:raw,protocol:'vless',server:'example.invalid'});state.selectedId='example';return response();},selectProfile:id=>{state.selectedId=id;return response();},deleteProfile:()=>{state.profiles=[];return response();},connect:()=>Promise.resolve({ok:false,error:'selectApps'}),disconnect:response,window:response,openProject:response,appIcons:()=>Promise.resolve({ok:true,data:state.apps.map(path=>({path,icon}))}),runningApps:()=>Promise.resolve({ok:true,data:[{path:'C:\\Example\\example.exe',name:'example.exe',icon},{path:'C:\\Tools\\Reader.exe',name:'Reader.exe',icon:null},{path:'C:\\Browser\\firefox.exe',name:'firefox.exe',icon}]}),chooseApp:p=>{if(state.mode==='single')state.singleApp=p;else state.apps.push(p);return response();},
     focusApp:p=>{state.mode='single';state.singleApp=p;return response();}};
  },testIcon);
  await page.goto(server.url);
@@ -202,4 +205,48 @@ test('single-app verification distinguishes engine connectivity from live app tr
  await expect(page.locator('#status-caption')).toContainText('VPN · 2');
  await expect(page.locator('#mode-system')).toBeDisabled();
  await expect(page.locator('#connect')).toBeEnabled();
+});
+
+async function startup(page,initial={}){
+ await page.evaluate(initial=>sessionStorage.setItem('startup',JSON.stringify(initial)),initial);
+ await page.reload();
+ await page.evaluate(()=>document.fonts.ready);
+}
+test('automatic update splash animates once and opens the update center only on request',async({page})=>{
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await startup(page);
+ await expect(page.locator('#launch-status')).toContainText('بررسی');
+ await expect(page.locator('.draw')).toHaveCSS('animation-name','draw');
+ await expect(page.locator('.shell')).toHaveAttribute('inert','');
+ await page.screenshot({animations:'disabled',path:path.join(screenshots,'startup-fa.png')});
+ await page.evaluate(()=>window.pushState({update:{status:'available',version:'1.2.0'}}));
+ await expect(page.locator('#launch-status')).toContainText('1.2.0');
+ await page.locator('#review-update').click();
+ await expect(page.locator('#splash')).toBeHidden();
+ await expect(page.locator('#update-action')).toBeFocused();
+ await expect(page.locator('#update-action')).toBeEnabled();
+});
+test('slow update check can be skipped and cannot reopen or navigate after app entry',async({page})=>{
+ await startup(page,{language:'en'});
+ await expect(page.locator('#launch-status')).toHaveText('Checking for updates…');
+ await expect(page.locator('.sweep').first()).toHaveCSS('animation-name','none');
+ await page.locator('#skip-launch').click();
+ await page.locator('[data-page=apps]').click();
+ await page.evaluate(()=>window.pushState({update:{status:'available',version:'1.2.0'}}));
+ await expect(page.locator('#splash')).toBeHidden();
+ await expect(page.locator('#view-apps')).toBeVisible();
+ await expect(page.locator('#update-badge')).toBeVisible();
+});
+test('splash exits after success, offline failure or timeout and never masks recovery',async({page})=>{
+ await page.clock.install();
+ for(const status of ['current','error','checking']){
+  await startup(page,{language:'en',update:{status}});
+  await expect(page.locator('#launch-status')).toHaveText({current:'You are up to date',error:'Update check failed. Retry in Settings.',checking:'Checking for updates…'}[status]);
+  await page.clock.fastForward(5200);
+  await expect(page.locator('#splash')).toBeHidden();
+  await expect(page.locator('.shell')).not.toHaveAttribute('inert','');
+ }
+ await startup(page,{networkLock:{active:true,complete:true,mode:'apps'}});
+ await expect(page.locator('#splash')).toBeHidden();
+ await expect(page.locator('#restore-network')).toBeEnabled();
 });

@@ -12,7 +12,29 @@
     <div class="title-brand"><img class="logo-mini" src="assets/icon.svg" alt=""><span>AZADI <b>CONNECT</b></span><span class="version">v1.1.0</span></div>
     <div class="window-controls"><button id="win-min" aria-label="Minimize">−</button><button id="win-max" aria-label="Maximize">□</button><button id="win-close" aria-label="Close to tray">×</button></div>
   </header>
-  <div class="shell">
+  <section id="splash" aria-labelledby="launch-brand" role="region">
+    <div class="launch-glow" aria-hidden="true"></div>
+    <div class="launch-art" aria-hidden="true"></div>
+    <div class="launch-center">
+      <div class="launch-mark" aria-hidden="true">
+        <svg viewBox="0 0 180 180" dir="ltr">
+          <circle cx="90" cy="90" r="80" class="guide"/>
+          <circle cx="90" cy="90" r="80" class="sweep"/>
+          <circle cx="90" cy="90" r="67" class="sweep inner"/>
+          <path class="draw" d="M51 120 86 55q4-8 8 0l35 65M64 94h41M91 120h17"/>
+          <circle cx="129" cy="120" r="6" fill="#68f5dc"/>
+        </svg>
+      </div>
+      <strong id="launch-brand" dir="ltr">Azadi Connect</strong>
+      <div id="launch-status" role="status" aria-live="polite"></div>
+      <div class="launch-meter" aria-hidden="true"><span></span></div>
+      <div class="button-row">
+        <button id="review-update" class="button hidden" data-i18n="updates"></button>
+        <button id="skip-launch" class="button" data-i18n="skipLaunch"></button>
+      </div>
+    </div>
+  </section>
+  <div class="shell" inert>
     <aside class="sidebar">
       <div class="brand"><img class="logo-mark" src="assets/icon.svg" alt=""><div><strong data-i18n="brand">آزادی کانکت</strong><span data-i18n="brandSub">اینترنت، به انتخاب تو.</span></div></div>
       <div class="nav-label" data-i18n="workspace">فضای اتصال</div>
@@ -21,7 +43,7 @@
         <button class="nav-item" data-page="profiles"><span data-icon="layers"></span><span data-i18n="profiles"></span><span id="profile-count" class="count">۰</span></button>
         <button class="nav-item" data-page="apps"><span data-icon="apps"></span><span data-i18n="apps"></span></button>
         <button class="nav-item" data-page="usage"><span data-icon="chart"></span><span data-i18n="usage"></span></button>
-        <button class="nav-item" data-page="settings"><span data-icon="settings"></span><span data-i18n="settings"></span></button>
+        <button class="nav-item" data-page="settings"><span data-icon="settings"></span><span data-i18n="settings"></span><span id="update-badge" class="tiny-dot hidden" data-i18n-title="update_available"></span></button>
       </nav>
       <div class="sidebar-bottom">
         <button id="star-project" class="support-card"><span data-icon="star"></span><span><strong data-i18n="starGithub"></strong><small data-i18n="supportSub"></small></span></button>

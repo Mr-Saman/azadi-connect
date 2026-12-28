@@ -155,6 +155,49 @@ function renderProfiles(){
  const target=$('profiles-list');target.replaceChildren();if(!state.profiles.length){empty(target,'noProfiles','noProfilesSub',{label:'import',click:openImport});return;}
  for(const p of state.profiles){const row=el('div','item-row');row.append(iconElement('globe','app-avatar'));const meta=el('div','item-meta');meta.append(el('strong','',p.name),el('small','',p.server));row.append(meta,el('span','protocol-pill',p.protocol));const actions=el('div','row-actions');const select=el('button','button secondary',t(p.id===state.selectedId?'selected':'select'));select.disabled=['connected','connecting'].includes(state.connection.status)||!!state.networkLock?.active||!!state.networkLock?.unknown||p.id===state.selectedId;select.addEventListener('click',()=>call('selectProfile',p.id));const remove=el('button','icon-button remove');remove.innerHTML=window.icon('trash');remove.setAttribute('aria-label',t('delete')+' '+p.name);remove.disabled=['connected','connecting'].includes(state.connection.status)||!!state.networkLock?.active||!!state.networkLock?.unknown;remove.addEventListener('click',()=>{if(window.confirm(t('confirmDelete')))call('deleteProfile',p.id);});actions.append(select,remove);row.append(actions);target.append(row);}
 }
+// The updater lives in the main process. Leaving the intro never cancels it
+// or starts another check. Keep recovery and window controls reachable.
+const intro={started:0,done:false};
+function closeIntro(){
+ if(intro.done)return;
+ intro.done=true;
+ clearTimeout(intro.deadline);
+ clearTimeout(intro.finish);
+ $('splash').classList.add('hidden');
+ document.querySelector('.shell').inert=false;
+}
+function showUpdates(){
+ closeIntro();
+ navigate('settings');
+ $('update-action').scrollIntoView({block:'center'});
+ $('update-action').focus();
+}
+function renderIntro(update){
+ const available=update.status==='available';
+ $('update-badge').classList.toggle('hidden',!available);
+ $('update-badge').title=t('update_available');
+ if(intro.done)return;
+ if(!state.startupCheck || state.networkLock?.active || state.networkLock?.unknown || state.connection.status!=='disconnected'){
+  closeIntro();return;
+ }
+ if(!intro.started){
+  intro.started=performance.now();
+  intro.deadline=setTimeout(closeIntro,4800);
+  $('skip-launch').focus({preventScroll:true});
+ }
+ const pending=['idle','checking'].includes(update.status);
+ const label=pending?'launchCheck':update.status==='error'?'launchFailure':'update_'+update.status;
+ $('launch-status').textContent=t(label)+(available?' · v'+update.version:'');
+ $('review-update').classList.toggle('hidden',!available);
+ $('splash').dataset.stage=pending?'checking':update.status;
+ if(!pending && !intro.finish){
+  const stay=available?4000:update.status==='error'?2000:900;
+  intro.finish=setTimeout(closeIntro,Math.max(stay,1750-(performance.now()-intro.started)));
+ }
+}
+$('skip-launch').addEventListener('click',closeIntro);
+$('review-update').addEventListener('click',showUpdates);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!intro.done)closeIntro();});
 function render(){
  const language=state.language==='en'?'en':'fa';document.documentElement.lang=language;document.documentElement.dir=language==='fa'?'rtl':'ltr';document.documentElement.dataset.theme=state.theme;
  if(render.language!==language){render.language=language;document.querySelectorAll('[data-i18n]').forEach(e=>{e.textContent=t(e.dataset.i18n);});document.querySelectorAll('[data-i18n-placeholder]').forEach(e=>e.placeholder=t(e.dataset.i18nPlaceholder));}updateTitles();
@@ -173,6 +216,7 @@ function render(){
  $('download').textContent=formatBytes(state.connection.download);$('upload').textContent=formatBytes(state.connection.upload);$('latency').textContent=(state.connection.latency??'—')+' ms';duration();
  $('session-timer').disabled=!active; if(!state.disconnectAt)$('session-timer').value='0';
  const update=state.update||{status:'idle'};
+ renderIntro(update);
  $('update-status').textContent=t('update_'+update.status)+(update.version?' · '+update.version:'')+(update.status==='downloading'?' · '+update.progress+'%':'');
  $('update-action').textContent=t(update.status==='available'?'downloadUpdate':update.status==='ready'?'installUpdate':'checkUpdate');
  $('update-action').disabled=['checking','downloading'].includes(update.status);
@@ -209,7 +253,7 @@ function render(){
   quickApps();appRows($('apps-list'));renderRunningApps();renderProfiles();loadAppIcons();
  }
  if(page==='usage')renderUsage();
- if(state.update?.error&&render.lastUpdateError!==state.update.error)toast(t(state.update.error),true);render.lastUpdateError=state.update?.error;
+ if(intro.done&&state.update?.error&&render.lastUpdateError!==state.update.error)toast(t(state.update.error),true);render.lastUpdateError=state.update?.error;
  if(render.lastStatus&&render.lastStatus!==status&&['connected','disconnected'].includes(status))toast(t(status));
  render.lastStatus=status;
  if(state.connection.error && render.lastError!==state.connection.error){toast(t(state.connection.error),true);}render.lastError=state.connection.error;
@@ -249,7 +293,7 @@ $('open-shortcuts').addEventListener('click',async()=>{if(await call('openShortc
 $('restore-network').addEventListener('click',()=>call('restoreNetwork'));
 $('copy-diagnostics').addEventListener('click',async()=>{if(await call('copyDiagnostics'))toast(t('diagnosticsCopied'));});
 $('win-min').addEventListener('click',()=>call('window','minimize'));$('win-max').addEventListener('click',()=>call('window','maximize'));$('win-close').addEventListener('click',()=>call('window','close'));$('project-link').addEventListener('click',()=>call('openProject'));$('star-project').addEventListener('click',()=>call('openProject'));
-if(api){api.onState(value=>{state=value;render();});call('state');}else render();
+if(api){api.onState(value=>{state=value;render();});call('state').then(value=>{if(!value)render();});}else render();
 setInterval(duration,1000);
 
 $('session-timer').addEventListener('change',async e=>{if(await call('setTimer',Number(e.target.value)))toast(t('timerSaved'));});

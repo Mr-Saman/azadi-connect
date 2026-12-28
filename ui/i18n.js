@@ -1,6 +1,9 @@
 'use strict';
 window.messages={
   "fa": {
+    "skipLaunch": "ورود به برنامه",
+    "launchCheck": "در حال بررسی نسخهٔ جدید…",
+    "launchFailure": "بررسی نسخه انجام نشد. از تنظیمات دوباره تلاش کن.",
     "vpnFlows": "اتصال‌های فعال برنامه از مسیر VPN",
     "waitingFlow": "هنوز ارتباط فعالی از این برنامه دیده نمی‌شود.",
     "shortcuts": "میانبرها و پین",
@@ -186,6 +189,9 @@ window.messages={
     "hideTray": "انتقال به سینی سیستم"
   },
   "en": {
+    "skipLaunch": "Open app",
+    "launchCheck": "Checking for updates…",
+    "launchFailure": "Update check failed. Retry in Settings.",
     "vpnFlows": "Active app connections through VPN",
     "waitingFlow": "No active connection from this app yet.",
     "shortcuts": "Shortcuts & pinning",

@@ -47,7 +47,7 @@ app.on('second-instance',(_,args)=>{
   if(window){window.show();window.focus();} if(args.includes('--restore-network')){queueRecovery();}
 });
 function snapshot() {
-  return { version:app.getVersion(), platform:process.platform, disconnectAt:sessionTimer.deadline, update:updater?.state,
+  return { version:app.getVersion(), startupCheck:app.isPackaged&&process.platform==='win32', platform:process.platform, disconnectAt:sessionTimer.deadline, update:updater?.state,
     profiles:data.profiles.map(p=>({id:p.id,name:p.name,protocol:p.protocol,notes:p.notes,server:p.endpoint.server || p.endpoint.peers?.[0]?.address || p.endpoint.servers?.[0]?.server || ''})),
     apps:data.apps, singleApp:data.singleApp, usage:usage.summary(), selectedId:data.selectedId, mode:data.mode, language:data.language, theme:data.theme || 'dark',
     killSwitch:!!data.killSwitch, networkLock:{...networkLock.state}, connection:{...engine.state}, encryption:safeStorage.isEncryptionAvailable(), coreVersion:'1.14.3' };
@@ -257,7 +257,7 @@ app.whenReady().then(async()=>{
   updater=new Updater(app.getVersion(),path.join(app.getPath('userData'),'updates'),(...args)=>updates.fetch(...args),notify);
   wireHandlers(); await window.loadFile(uiPath);window.show();
   if(app.isPackaged&&process.platform==='win32'){
-    const check=setTimeout(()=>{if(!updater.busy&&updater.state.status==='idle')updater.run('check').catch(()=>{});},15000);check.unref();
+    if(!updater.busy&&updater.state.status==='idle')updater.run('check').catch(()=>{});
   }
   window.on('close',event=>{if(!quitting){event.preventDefault();window.hide();}});
   tray=new Tray(nativeImage.createFromPath(path.join(__dirname,'../ui/assets/tray.png')));tray.on('double-click',()=>window.show());updateTray();
