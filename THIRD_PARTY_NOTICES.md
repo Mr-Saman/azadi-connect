@@ -38,3 +38,12 @@ The v0.1.0 release also provides `Wintun-LICENSE.txt` beside the installer as ac
 The globe uses public-domain Natural Earth 1:110m land data, distributed as
 [world-atlas 2.0.2](https://github.com/topojson/world-atlas) in TopoJSON format.
 The website loads the bundled Inter and Kashi fonts under the notices in licenses/.
+
+
+## Offline globe
+
+The sampled land points and approximate country markers in `ui/atlas.js` and
+`android/app/src/main/res/raw/atlas.json` are derived from public-domain
+[Natural Earth](https://www.naturalearthdata.com/) land and country geometries
+via world-atlas 2.0.2 (110m land and 10m countries), with adjustments for
+selected country markers. No online map tiles are loaded.

@@ -27,6 +27,8 @@ test('Pages pins two buttons and one checksum per platform without client JavaSc
     assert.equal(page.split('href="' + url + name + '"').length, 3);
   }
   assert.equal(page.split('>' + tag + '</b>').length, 3);
+  assert.ok(page.includes('1.4.0 · WHAT’S NEW'));
+  assert.ok(!page.includes('1.4.0 · PREVIEW'));
   assert.equal(pinSite(page, fixture(), sums), page);
 });
 

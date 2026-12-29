@@ -40,3 +40,17 @@ for(const button of [desktop,android])button.onclick=()=>{
   document.querySelector('#phones').hidden=button!==android;
   document.querySelector('#screen').hidden=button!==desktop;
 };
+
+// Demonstration only. The visitor's device never contacts a VPN server.
+const demo = document.querySelector('#simulate');
+demo.onclick = () => {
+  const failed = demo.getAttribute('aria-pressed') !== 'true';
+  demo.setAttribute('aria-pressed',String(failed));
+  demo.firstElementChild.hidden=failed;
+  demo.lastElementChild.hidden=!failed;
+  document.querySelector('#nl').classList.toggle('chosen',!failed);
+  document.querySelector('#nl').classList.toggle('offline',failed);
+  document.querySelector('#nl em').textContent=failed?'× 2':'42 ms';
+  document.querySelector('#de').classList.toggle('chosen',failed);
+  document.querySelector('#route-result').textContent=failed?'● Frankfurt':'● Amsterdam';
+};

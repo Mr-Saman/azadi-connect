@@ -25,6 +25,11 @@ const path=require('node:path');
    for(const lang of ['fa','en']){
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     await page.screenshot({path:'dist/'+lang+width+'.png'});
+    await page.click('#simulate');
+    assert.match(await page.locator('#route-result').textContent(),/Frankfurt/);
+    await page.click('#simulate');
+    assert.match(await page.locator('#route-result').textContent(),/Amsterdam/);
+    if(width===1440||width===390)await page.locator('#features').screenshot({path:'dist/demo-'+lang+width+'.png'});
     await page.click('#android-preview');
     assert.ok(await page.locator('#phone').isVisible());
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);

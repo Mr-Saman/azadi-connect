@@ -43,6 +43,9 @@ function pinSite(html, release, manifest) {
     assert.match(html, label);
     html = html.replace(label, '$1' + tag + '</b>');
   }
+  if (tag.localeCompare('v1.4.0', 'en', { numeric: true }) >= 0) {
+    html = html.replace('1.4.0 · PREVIEW', '1.4.0 · WHAT’S NEW').replace('پیش‌نمایش ۱.۴.۰', 'تازه‌های نسخهٔ ۱.۴.۰');
+  }
   return html;
 }
 

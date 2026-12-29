@@ -20,7 +20,7 @@ A native Kotlin / Jetpack Compose companion to the Windows app, with the Windows
 
 Requires **Android 8.0+ (API 26), arm64-v8a or x86_64**. This build does not support 32-bit phones.
 
-1. Install the [signed Android release](https://github.com/Mr-Saman/azadi-connect/releases/download/v1.3.0/Azadi-Connect-1.3.0-Android.apk). If migrating from a debug build, save your original configuration files and links before uninstalling it. Uninstalling deletes local data.
+1. Install the [signed Android release](https://mr-saman.github.io/azadi-connect/#download). If migrating from a debug build, save your original configuration files and links before uninstalling it. Uninstalling deletes local data.
 2. Add your own profile through Profiles → Add. Enter OpenVPN credentials before choosing a file if required.
 3. Choose Entire device or select applications under Apps. The picker lists launchable applications visible to Android; unrestricted package visibility is not requested.
 4. Tap Connect and accept Android's VPN consent. **Verified** appears only after a request through the VPN outbound succeeds.
@@ -62,6 +62,10 @@ Configure the repository Actions secrets `AZADI_KEYSTORE_BASE64` (base64 of the 
 4. The tag workflow publishes the APK, Windows installer, source and license files and a shared `SHA256SUMS.txt` before refreshing [Pages](../docs/SITE.md). It never replaces existing assets. If an earlier step fails, inspect the run and retry the failed jobs. If only Pages failed, rerun Pages alone.
 
 The update center shares this repository's latest stable release API. A newer Windows-only release is reported as having no Android APK. There is no silent installation or downloaded executable code outside Android's package installer.
+
+## Smart routing and shortcuts
+
+The [bilingual guide](../docs/SMART_CONNECT.md) covers Smart Connect, auto failover, the exit-country globe, live traffic and diagnostics. Choose a trusted profile, add the Azadi Connect widget from your launcher or edit Quick Settings to add its tile. The first connection requires Android VPN consent. The two route switches default to off.
 
 ## Reproducible build
 

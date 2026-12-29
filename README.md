@@ -1,10 +1,10 @@
 <div align="center">
 
-[![Azadi Connect · VPN for one Windows app](docs/branding/metro-en.png)](https://github.com/Mr-Saman/azadi-connect/releases/latest)
+[![Azadi Connect · Windows and Android](docs/branding/metro-en.png)](https://github.com/Mr-Saman/azadi-connect/releases/latest)
 
 # Azadi Connect · آزادی کانکت
 
-**Windows 10/11 x64** · **فارسی / English** · **GPL-3.0-or-later** · **v1.3.0**
+**Windows 10/11 x64 · Android 8+** · **فارسی / English** · **GPL-3.0-or-later** · **v1.4.0**
 
 [Download for Windows · دانلود نسخهٔ ویندوز](https://github.com/Mr-Saman/azadi-connect/releases/latest)
 
@@ -16,16 +16,20 @@
 
 ## English
 
-[Android 1.3.0 · دانلود مستقیم APK](https://github.com/Mr-Saman/azadi-connect/releases/download/v1.3.0/Azadi-Connect-1.3.0-Android.apk) · [Build guide and device requirements](android/README.md) · [Android CI](https://github.com/Mr-Saman/azadi-connect/actions/workflows/android.yml)
+[Smart Connect and auto failover · راهنمای اتصال هوشمند](docs/SMART_CONNECT.md) · [Mac and Linux previews](https://github.com/Mr-Saman/azadi-connect/actions/workflows/unix.yml) · [وضعیت نسخه‌های آزمایشی](docs/PLATFORMS.fa.md)
+
+The 1.4 dashboard shows sampled transfer speeds and approximate exit country. Enable Smart Connect and failover separately in desktop Settings or on Android’s Connect screen. Android also supports a widget and a Quick Settings tile. macOS builds are experimental and lack Apple notarization.
+
+[Android · دانلود آخرین APK](https://mr-saman.github.io/azadi-connect/#download) · [Build guide and device requirements](android/README.md) · [Android CI](https://github.com/Mr-Saman/azadi-connect/actions/workflows/android.yml)
 
 [Website · دانلود](https://mr-saman.github.io/azadi-connect/) · [Site setup](docs/SITE.md) · [Update center](docs/screenshots/update-center.png)
 
 نسخهٔ امضاشده برای اندروید ۸ به بالا (arm64 و x86_64) منتشر شده است. اگر نسخهٔ آزمایشی داری، پیش از حذف آن فایل‌ها و لینک‌های اصلی پروفایل‌هایت را در جای امن نگه دار.
 
 
-> [1.3.0 build notes](docs/releases/v1.3.0.md) · Screenshots below show sample data. [Connected view](docs/screenshots/connected-fa.png) · [Light theme](docs/screenshots/connected-light-fa.png)
+> [1.4.0 build notes](docs/releases/v1.4.0.md) · Screenshots below show sample data. [Connected view](docs/screenshots/connected-fa.png) · [Light theme](docs/screenshots/connected-light-fa.png)
 
-![Azadi Connect English interface](docs/screenshots/english-dark.png)
+![Azadi Connect English interface](docs/screenshots/connected-en.png)
 
 *Disconnected interface preview. Screenshots do not represent a live VPN session.*
 
@@ -80,7 +84,7 @@ After connecting, open **Settings → Disconnect timer** and choose a duration. 
 
 ### 🪟 Install on Windows
 
-1. Open this repository’s **Releases** page and download `Azadi-Connect-1.2.0-Windows-x64-Setup.exe` from the [latest release](https://github.com/Mr-Saman/azadi-connect/releases/latest).
+1. Open this repository’s **Releases** page and download `Azadi-Connect-1.4.0-Windows-x64-Setup.exe` from the [latest release](https://github.com/Mr-Saman/azadi-connect/releases/latest).
 2. Run the installer and accept the Windows Administrator/UAC request. The installer supports reinstall/upgrade over an existing installation and preserves your profiles. Its finish page offers **Run Azadi Connect** (checked by default) and **Show shortcut to pin to Start or taskbar**.
 3. Open **Azadi Connect → Add profile**. Import your configuration, or paste a share link.
 4. Choose **One app**, **App list**, **Services** or **Entire system**. In an app mode, select the actual `.exe` files in Applications.
@@ -166,7 +170,7 @@ To create the installable Windows EXE:
 npm run build:win
 ```
 
-Output: `dist/Azadi-Connect-1.3.0-Windows-x64-Setup.exe`.
+Output: `dist/Azadi-Connect-1.4.0-Windows-x64-Setup.exe`.
 
 The download script pins **sing-box 1.14.3** and its official archive SHA-256. It never silently selects “latest.” The native guardian is compiled from the included C source, then its hash is recorded. The application rechecks both binaries before connecting. Installer branding, version information and the Administrator manifest are embedded with a JavaScript PE resource editor; Wine is not required for packaging on Linux.
 
@@ -187,7 +191,7 @@ The initial implementation is developed in separate commits for the protocol cor
 
 ## فارسی
 
-> [تغییرات بیلد ۱٫۳٫۰](docs/releases/v1.3.0.md) · دانلود عمومی از آخرین انتشار پایدار انجام می‌شود. تصاویر با دادهٔ آزمایشی ثبت شده‌اند.
+> [تغییرات بیلد ۱٫۴٫۰](docs/releases/v1.4.0.md) · دانلود عمومی از آخرین انتشار پایدار انجام می‌شود. تصاویر با دادهٔ آزمایشی ثبت شده‌اند.
 >
 > [راهنمای به‌روزرسانی الزامی](docs/UPDATES.fa.md) · [نقشهٔ توسعهٔ پلتفرم‌ها](docs/PLATFORMS.fa.md)
 
@@ -236,7 +240,7 @@ The initial implementation is developed in separate commits for the protocol cor
 
 ### 🪟 روش نصب و استفاده
 
-۱. از بخش **Releases** فایل `Azadi-Connect-1.2.0-Windows-x64-Setup.exe` را از [جدیدترین نسخه](https://github.com/Mr-Saman/azadi-connect/releases/latest) دریافت کن.
+۱. از بخش **Releases** فایل `Azadi-Connect-1.4.0-Windows-x64-Setup.exe` را از [جدیدترین نسخه](https://github.com/Mr-Saman/azadi-connect/releases/latest) دریافت کن.
 
 ۲. نصب‌کننده را اجرا کن؛ راه‌اندازی تونل به تأیید دسترسی Administrator ویندوز نیاز دارد. نصب روی نسخهٔ موجود هم پشتیبانی می‌شود. در پایان، تیک **اجرای آزادی کانکت** و گزینهٔ **نمایش میانبر برای پین به Start یا تسک‌بار** را داری.
 

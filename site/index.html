@@ -35,13 +35,32 @@
   <span class="coord">35°41′ N &nbsp; 51°25′ E</span><span class="route">IR &nbsp; / &nbsp; 01</span>
  </div>
 </section>
-<section class="details" id="features">
+<section class="smart-preview" id="features">
+ <div>
+  <small dir="ltr" id="preview-label" data-en="1.4.0 · PREVIEW">پیش‌نمایش ۱.۴.۰</small>
+  <h2 data-en="Let the route adapt.">انتخاب مسیر، هوشمندتر</h2>
+  <p data-en="Smart Connect checks up to six compatible profiles twice. Reliable responses come first, then lower latency. If two checks fail, optional failover tries another route inside the same tunnel.">اتصال هوشمند تا شش پروفایل سازگار را دو بار می‌سنجد. اول پایداری پاسخ‌ها و بعد تأخیر کمتر مهم است. با فعال‌کردن جابه‌جایی خودکار، پس از دو بررسی ناموفق مسیر دیگری در همان تونل امتحان می‌شود.</p>
+  <p data-en="See your exit country and live traffic, get tips when a connection fails and control Android from a widget or Quick Settings.">کشور خروجی و سرعت لحظه‌ای را ببین، برای خطای اتصال راهنمایی بگیر و در اندروید از ویجت یا تنظیمات سریع متصل شو.</p>
+ </div>
+ <div class="simulator">
+  <div class="demo-header"><span data-en="Route simulator">شبیه‌ساز مسیر</span><small data-en="Sample data">دادهٔ نمونه</small></div>
+  <div class="hops" dir="ltr">
+   <div class="hop chosen" id="nl"><span>NL</span><b>Amsterdam</b><em>42 ms</em></div>
+   <div class="hop" id="de"><span>DE</span><b>Frankfurt</b><em>67 ms</em></div>
+   <div class="hop"><span>FI</span><b>Helsinki</b><em>94 ms</em></div>
+  </div>
+  <div class="demo-actions"><button id="simulate" aria-pressed="false"><span data-en="Simulate outage">شبیه‌سازی قطعی</span><span hidden data-en="Reset demo">شروع دوباره</span></button>
+   <strong aria-live="polite" id="route-result" dir="ltr">● Amsterdam</strong></div>
+ </div>
+</section>
+<section class="details">
  <div><small dir="ltr">01 &nbsp; / &nbsp; AZADI CONNECT</small>
  <h2 data-en="One profile, different routes">یک پروفایل، چند مسیر</h2>
  <article><b data-en="Per-app routing">انتخاب برنامه</b><p data-en="Route your browser through the tunnel and leave your other apps on their usual connection.">مرورگر را به تونل بسپار و بقیهٔ برنامه‌ها را روی اتصال معمولی نگه دار.</p></article>
  <article><b data-en="Your own profiles">پروفایل‌های شخصی</b><p data-en="Import WireGuard, OpenVPN and supported share links. Profiles are encrypted on your device.">فایل WireGuard،‏ OpenVPN یا لینک سازگار را وارد کن. پروفایل‌ها روی دستگاهت رمزگذاری می‌شوند.</p></article>
  <article><b data-en="Usage and timers">مصرف و زمان‌بندی</b><p data-en="Track traffic on Windows and set a timer to disconnect.">مصرف اینترنت را در ویندوز ببین و زمان قطع اتصال را مشخص کن.</p></article></div>
  <div class="gallery">
+  <div class="gallery-note" data-en="1.4.0 interface · sample session">رابط نسخهٔ ۱.۴.۰ با اطلاعات نمونه</div>
   <div class="platform-picker" dir="ltr">
    <button aria-pressed="true" id="windows-preview">Windows</button>
    <button aria-pressed="false" id="android-preview">Android</button>
@@ -62,7 +81,13 @@
  <p data-en="Signed APK for Android 8+ · arm64 and x86_64. If you have the debug build, save your original profiles before uninstalling it. Uninstalling erases app data.">نسخهٔ امضاشده برای اندروید ۸ به بالا، arm64 و x86_64. اگر نسخهٔ آزمایشی داری، اول فایل‌ها یا لینک‌های اصلی پروفایل‌ها را نگه دار و بعد نسخهٔ آزمایشی را حذف کن. حذف برنامه داده‌های آن را پاک می‌کند.</p>
  <a class="sums" id="apk-sums" href="https://github.com/Mr-Saman/azadi-connect/releases/download/v1.3.0/SHA256SUMS.txt" data-en="Check SHA-256 ↗">دریافت SHA-256 ↗</a>
  <a class="cta apk-download" id="apk" href="https://github.com/Mr-Saman/azadi-connect/releases/download/v1.3.0/Azadi-Connect-1.3.0-Android.apk"><span data-en="Download APK">دانلود مستقیم APK</span><b id="apk-version" dir="ltr">v1.3.0</b> ↓</a></article>
-</div></section>
+</div>
+<aside class="mac-note">
+  <strong dir="ltr">macOS · Apple Silicon &amp; Intel</strong>
+  <p data-en="Experimental builds without Apple notarization. Sign in to GitHub and open a successful run to find the test artifacts.">نسخه‌های آزمایشی هنوز تأیید رسمی اپل ندارند. برای دریافت فایل‌های آزمایشی، با حساب گیت‌هاب وارد شو و آخرین اجرای موفق را باز کن.</p>
+  <a href="https://github.com/Mr-Saman/azadi-connect/actions/workflows/unix.yml" data-en="View test builds ↗">مشاهدهٔ نسخه‌های آزمایشی ↗</a>
+</aside>
+</section>
 <section id="faq"><small dir="ltr">03 &nbsp; / &nbsp; FAQ</small><h2 data-en="Frequently asked questions">پرسش‌های متداول</h2>
 <details><summary data-en="Does it include a VPN account?">آیا برنامه سرور رایگان دارد؟</summary><p data-en="No. Azadi Connect is a client. Import a profile from a provider you trust.">خیر. آزادی کانکت یک کلاینت است. برای اتصال باید پروفایل خودت را از یک ارائه‌دهندهٔ مطمئن وارد کنی.</p></details>
 <details><summary data-en="How do I update?">چطور برنامه را به‌روز کنم؟</summary><p data-en="Find the latest version and its checksums in GitHub Releases. New builds also include an Update center.">نسخهٔ جدید و فایل بررسی صحت آن در GitHub Releases قرار دارند. در ساخت‌های جدید می‌توانی از مرکز به‌روزرسانی هم استفاده کنی.</p></details>
