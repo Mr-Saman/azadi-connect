@@ -14,4 +14,4 @@ The site reads the latest stable release from GitHub at page load. Attach
 `Azadi-Connect-X.Y.Z-Windows-x64-Setup.exe`, a signed
 `Azadi-Connect-X.Y.Z-Android.apk` when available, and `SHA256SUMS.txt` to tag
 `vX.Y.Z`. Use the Android release signing identity, never an Actions debug key.
-If the API or assets are unavailable the links go to GitHub Releases.
+If the API or assets are unavailable the download links open GitHub Releases for Windows and the Android test build workflow for Android.
