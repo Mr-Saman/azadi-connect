@@ -64,7 +64,7 @@ function buildConfig(profile, options, controller) {
       // A non-empty direct dialer selects sing-box's client bind, avoiding the
       // standard WireGuard bind's unnecessary udp6 socket on IPv4 servers.
       ...(ipv4WireGuard?[{type:'direct',tag:'wireguard-transport',connect_timeout:'10s'}]:[]),
-      ...(isEndpoint ? [] : [endpoint])],
+      ...(options.pool?.length>1 ? require('./smart.cjs').selector(options.pool) : isEndpoint ? [] : [endpoint])],
     route: { find_process: true, auto_detect_interface: true, default_domain_resolver: 'bootstrap', rules,
       final: options.mode === 'system' ? 'vpn' : 'direct' },
     experimental: { clash_api: { external_controller: `127.0.0.1:${controller.port}`, secret: controller.secret,

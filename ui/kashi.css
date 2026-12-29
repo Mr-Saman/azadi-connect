@@ -114,3 +114,16 @@ html[dir=rtl] #orbital .scenery{mask-image:linear-gradient(to right,black 64%,tr
 #update-action{min-width:190px}
 @media(max-height:740px){.nav-item{min-height:36px;padding-block:6px}.release-cover{padding:18px}}
 .release-cover #update-status{font-size:clamp(20px,2.1vw,30px);color:#fff9ef}
+
+/* Live route and traffic */
+#orbital .scenery {opacity:.25}
+#orbital .flight {display:none}
+#route-map {position:absolute;inset-inline-end:3%;width:min(44%,114cqh);aspect-ratio:1;top:50%;transform:translateY(-50%);cursor:grab;touch-action:none;filter:drop-shadow(0 10px 24px #02243970)}
+#route-map:active {cursor:grabbing}
+#route-map:focus-visible {outline-offset:-20px;border-radius:50%}
+.stat canvas {position:absolute;bottom:0;left:0;width:100%;height:28%;pointer-events:none}
+.stat:has(small:not(:empty)) {padding-bottom:10px}
+.stat small {font:600 11px Inter;color:var(--accent)}
+.stat div {z-index:1;min-width:0}
+#pool-size {color:var(--mint)}
+#profile-info {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

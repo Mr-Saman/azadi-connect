@@ -1,7 +1,8 @@
 name: macOS and Linux preview builds
 on:
   push:
-    branches: [feature/macos-linux]
+    branches: [main, feature/macos-linux]
+    paths: ['app/**', 'ui/**', 'native/unix-guardian.c', 'build/unix.cjs', 'scripts/unix-*.mjs', 'scripts/*smoke.cjs', 'package*.json', '.github/workflows/unix.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +37,7 @@ jobs:
           AZADI_TEST_CORE: ${{ github.workspace }}/resources/unix/sing-box
         run: |
           node scripts/unix-smoke.cjs
+          if [ "$RUNNER_OS" = Linux ]; then node scripts/smart-smoke.cjs; fi
           node scripts/startup-smoke.cjs
           node scripts/site-routing-smoke.cjs
       - name: Build macOS application and disk image

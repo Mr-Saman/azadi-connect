@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object Config {
-    fun build(profile: Profile, port: Int, secret: String): String {
+    fun build(profile: Profile, port: Int, secret: String, candidates: List<Profile> = emptyList(), exitPort: Int? = null): String {
         require(port in 1..65535 && secret.length >= 32)
         val endpoint = JSONObject(profile.endpoint).put("tag", "vpn")
         val isEndpoint = endpoint.getString("type") in listOf("wireguard", "openvpn-client")
@@ -18,7 +18,21 @@ object Config {
             "outbounds" to arr(if (isEndpoint) listOf(obj("type" to "direct", "tag" to "direct")) else listOf(obj("type" to "direct", "tag" to "direct"), endpoint)),
             "route" to obj("auto_detect_interface" to true, "default_domain_resolver" to "bootstrap", "rules" to arr(listOf(obj("port" to 53, "action" to "hijack-dns"))), "final" to "vpn"),
             "experimental" to obj("clash_api" to obj("external_controller" to "127.0.0.1:$port", "secret" to secret))
-        ).apply { if (isEndpoint) put("endpoints", JSONArray().put(endpoint)) }.toString()
+        ).apply { if (isEndpoint) put("endpoints", JSONArray().put(endpoint)) }.apply {
+            if (candidates.size > 1) {
+                val members = candidates.mapIndexed { i, p -> JSONObject(p.endpoint).put("tag", "azadi-$i") }
+                val selector = obj("tag" to "vpn", "type" to "selector", "default" to "azadi-0",
+                    "outbounds" to arr(members.map { it.getString("tag") }), "interrupt_exist_connections" to true)
+                put("outbounds", arr(listOf(obj("type" to "direct", "tag" to "direct")) + members + selector))
+            }
+            if (exitPort != null) {
+                getJSONArray("inbounds").put(obj("type" to "http", "tag" to "exit-probe", "listen" to "127.0.0.1", "listen_port" to exitPort,
+                    "users" to arr(listOf(obj("username" to "azadi", "password" to secret.takeLast(28))))))
+                getJSONObject("route").getJSONArray("rules")
+                    .put(obj("inbound" to "exit-probe", "ip_cidr" to arr(listOf("1.1.1.1/32")), "port" to 443, "action" to "route", "outbound" to "vpn"))
+                    .put(obj("inbound" to "exit-probe", "action" to "reject"))
+            }
+        }.toString()
     }
 }
 object Diagnostics {

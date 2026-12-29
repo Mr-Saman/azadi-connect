@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_button" android:orientation="horizontal" android:gravity="center_vertical"
+    android:background="@drawable/widget_background" android:paddingHorizontal="14dp"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:layout_width="32dp" android:layout_height="32dp"
+        android:src="@drawable/ic_notification" android:contentDescription="@null"/>
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:layout_marginStart="10dp" android:orientation="vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/widget_brand"
+            android:textSize="12sp" android:maxLines="1" android:textColor="#B6F9ED"/>
+        <TextView android:id="@+id/widget_action" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="15sp" android:maxLines="1"/>
+    </LinearLayout>
+</LinearLayout>

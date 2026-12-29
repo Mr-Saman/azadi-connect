@@ -1,7 +1,7 @@
 {
   "name": "azadi-connect",
   "productName": "Azadi Connect",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Bilingual VPN client with application and service routing. For Iran ❤️",
   "author": "Saman Salehi and the Azadi Connect contributors",
   "license": "GPL-3.0-or-later",

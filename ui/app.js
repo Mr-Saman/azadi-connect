@@ -419,6 +419,7 @@ $('skip-launch').addEventListener('click',closeIntro);
 $('review-update').addEventListener('click',showUpdates);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!intro.done)closeIntro();});
 function render(){
+ document.querySelector('.version').textContent='v'+state.version;document.querySelector('.about strong span').textContent=state.version;
  const language=state.language==='en'?'en':'fa';document.documentElement.lang=language;document.documentElement.dir=language==='fa'?'rtl':'ltr';document.documentElement.dataset.theme=state.theme;
  if(render.language!==language||render.platform!==state.platform){
  render.platform=state.platform;
@@ -451,6 +452,15 @@ function render(){
   const n=state.connection.vpnFlows;
   $('status-caption').textContent=n?t('vpnFlows')+' · '+n.toLocaleString(language):t('waitingFlow');
  }
+ for(const key of ['smart','failover']) {
+  $(key).checked=!!state[key];$(key).disabled=!!locked;
+ }
+ $('pool-size').textContent=t('pool')+' · '+(state.poolSize||0);
+ if(active&&state.connection.degraded)$('status-caption').textContent=t(state.connection.checking?'findingRoute':'unhealthy');
+ if(busy&&state.smart&&state.poolSize>1)$('status-caption').textContent=t('findingRoute');
+ window.drawNetwork(state.connection,formatBytes);
+ $('route-map').setAttribute('aria-label',t('mapHint'));
+ $('route-map').title=t('mapHint');
  const exit=active&&state.connection.exit;
  $('exit-row').classList.toggle('hidden',!active);
  const country=exit?.country;
@@ -498,6 +508,9 @@ function render(){
    t(state.killSwitch?'lockPending':'lockOff');
  $('connection-error').classList.toggle('hidden',!state.connection.error);
  $('error-message').textContent=t(state.connection.error||'error');$('error-detail').textContent=state.connection.detail||t('operationFailed');
+ const stage=/^stage=([a-z-]+)/m.exec(state.connection.detail||'')?.[1];
+ const advice={integrity:'fixCore',bootstrap:'fixNetwork',configuration:'fixProfile','network-lock':'fixLock',startup:'fixStartup',probe:'fixProbe',running:'fixRunning'};
+ $('doctor-advice').textContent=t(advice[stage]||'diagnosticHint');
  $('copy-diagnostics').disabled=!state.connection.detail;
  $('footer-status').textContent=t(lock.unknown||lock.complete===false?'lockUnknown':active?'connected':protectedNetwork?(lock.mode==='system'?'lockedSystem':'lockedApps'):status==='error'?'error':'direct');$('vault-state').textContent=state.encryption?({darwin:'Keychain',linux:'Keyring'}[state.platform]||'DPAPI'):'—';
  const select=$('profile-select');
@@ -513,6 +526,10 @@ function render(){
  }
  select.disabled=locked;
  const selected=state.profiles.find(p=>p.id===state.selectedId);$('profile-info').textContent=selected?.server||'WireGuard · VLESS · Shadowsocks · OpenVPN';
+ if(active&&state.connection.profileId){
+  const current=state.profiles.find(p=>p.id===state.connection.profileId);
+  if(current&&state.poolSize>1&&(state.smart||state.failover))$('profile-info').textContent=t('liveRoute')+' · '+current.name+(state.connection.switches?' ↻ '+state.connection.switches:'');
+ }
  $('profile-info').title=selected?.protocol==='wireguard'?(state.language==='fa'?'محدودهٔ AllowedIPs حفظ می‌شود؛ دسترسی کامل اینترنت به سرور بستگی دارد.':'AllowedIPs are preserved; full internet access depends on your server.'):(selected?.notes||[]).join('\n');
  for(const mode of ['single','apps','sites','system']){
   const button=$('mode-'+mode);
@@ -562,6 +579,7 @@ $('import-form').addEventListener('submit',async event=>{event.preventDefault();
   try{const u=new URL(raw);if(u.pathname!=='/'||(!u.username&&u.search))return subscriptionFromImport();}catch{}
  }
  $('paste-import').disabled=true;try{const result=await call('importText',$('profile-text').value,credentials());if(result)finishImport();}finally{$('paste-import').disabled=false;}});
+for(const key of ['smart','failover'])$(key).addEventListener('change',e=>call('preferences',{[key]:e.target.checked}));
 $('profile-select').addEventListener('change',e=>{if(e.target.value)call('selectProfile',e.target.value);});
 $('mode-sites').addEventListener('click',chooseSites);
 $('choose-sites').addEventListener('click',chooseSites);

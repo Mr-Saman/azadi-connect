@@ -147,7 +147,7 @@ data class InstalledApp(val id: String, val label: String)
                         item {
                             Text(w("اتصال، به سبک خودت.", "Connect on your terms."), style=MaterialTheme.typography.headlineMedium, fontWeight=FontWeight.Bold)
                         }
-                        item { ConnectionBanner(w, tunnel.status, locked) {
+                        item { ConnectionBanner(w, tunnel.status, locked, tunnel.country) {
                             when {
                                 locked -> stop()
                                 data.profiles.isEmpty() -> importing = true
@@ -170,6 +170,14 @@ data class InstalledApp(val id: String, val label: String)
                                 if (tunnel.status=="connected" && tunnel.deadline > 0) Text(w("باقی‌مانده", "Remaining") + " · " + elapsed((tunnel.deadline - now).coerceAtLeast(0)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                             }
                         }
+                        if (tunnel.status=="connected") item { Panel {
+                            val country = if (tunnel.country.isNotEmpty()) Locale.Builder().setRegion(tunnel.country).build().getDisplayCountry(Locale(data.language)) else w("نامشخص","Unknown")
+                            Text(tunnel.profileName, fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
+                            Text(w("کشور خروجی","Exit country")+" · "+country+"  ↻ "+tunnel.switches,style=MaterialTheme.typography.bodySmall)
+                            if (tunnel.latency == null) Text(w("مسیر پاسخ نمی‌دهد. تونل باز است.","Route unresponsive. Tunnel held open."),color=MaterialTheme.colorScheme.error)
+                            Spacer(Modifier.height(12.dp))
+                            LiveTraffic(tunnel,w)
+                        } }
                         item {
                             Panel {
                                 KashiTitle(R.drawable.line_globe,w("پروفایل اتصال","Connection profile"))
@@ -187,10 +195,21 @@ data class InstalledApp(val id: String, val label: String)
                                 }
                             }
                         }
+                        if (data.profiles.size > 1) item { Panel {
+                            val count = data.profiles.find { it.id==data.selectedId }?.let { data.pool(it).size } ?: 0
+                            Setting(w("اتصال هوشمند","Smart Connect"),w("دو آزمون تأخیر برای هر مسیر سازگار","Two latency checks per compatible route")+" · $count") {
+                                Switch(checked=data.smart,enabled=!locked,onCheckedChange={ value -> save { it.copy(smart=value) } })
+                            }
+                            Setting(w("جابه‌جایی خودکار","Auto failover"),w("پس از دو خطا در همان تونل مسیر را تغییر بده.","Switch routes within the tunnel after two failed checks.")) {
+                                Switch(checked=data.failover,enabled=!locked,onCheckedChange={ value -> save { it.copy(failover=value) } })
+                            }
+                            Text(w("حداکثر ۶ پروفایل از فهرست شخصی. برای تغییر مسیر به دو پروفایل سازگار نیاز است.","Uses up to six personal profiles. Switching requires two compatible routes."),style=MaterialTheme.typography.bodySmall)
+                        } }
                         item { RoutingCard(data, locked, w, onMode = { mode -> save { it.copy(mode = mode) } }, onApps = { page = "apps" }) }
                         if (tunnel.error.isNotEmpty()) item {
                             Panel {
                                 Text(w("جزئیات خطای اتصال", "Connection diagnostics"), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                                Text(connectionAdvice(tunnel.error,w))
                                 SelectionText(tunnel.error)
                                 TextButton(onClick = { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Azadi diagnostics", tunnel.error)); tell(w("جزئیات کپی شد.", "Diagnostics copied.")) }) { Text(w("کپی جزئیات", "Copy diagnostics")) }
                             }
@@ -371,7 +390,7 @@ data class InstalledApp(val id: String, val label: String)
         }
     }
 }
-private fun bytes(value: Long): String { if (value < 1024) return "$value B"; val i = (kotlin.math.ln(value.toDouble()) / kotlin.math.ln(1024.0)).toInt().coerceIn(1, 3); return String.format(Locale.US, "%.1f %s", value / Math.pow(1024.0, i.toDouble()), listOf("B", "KB", "MB", "GB")[i]) }
+fun bytes(value: Long): String { if (value < 1024) return "$value B"; val i = (kotlin.math.ln(value.toDouble()) / kotlin.math.ln(1024.0)).toInt().coerceIn(1, 3); return String.format(Locale.US, "%.1f %s", value / Math.pow(1024.0, i.toDouble()), listOf("B", "KB", "MB", "GB")[i]) }
 private fun elapsed(ms: Long): String { val s = ms / 1000; return String.format(Locale.US, "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) }
 private fun updateText(s: UpdateState, w: Words) = when (s.status) {
     "checking" -> w("در حال بررسی نسخه…", "Checking for updates…")

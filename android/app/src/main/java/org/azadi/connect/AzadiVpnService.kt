@@ -30,6 +30,8 @@ class AzadiVpnService : VpnService() {
     @Volatile private var latestStartId = 0
     private var profile: Profile? = null
     private var port = 0
+    private var exitPort = 0
+    private var location: Job? = null
     private var secret = ""
     private val monitor = AtomicReference<InterfaceUpdateListener?>()
     private lateinit var connectivity: ConnectivityManager
@@ -84,7 +86,10 @@ class AzadiVpnService : VpnService() {
             secret = UUID.randomUUID().toString() + UUID.randomUUID().toString()
             Libbox.setup(SetupOptions().apply { basePath = filesDir.absolutePath; workingPath = work.absolutePath; tempPath = work.absolutePath; commandServerSecret = secret; logMaxLines = 100; appVersion = BuildConfig.VERSION_NAME; crashReportSource = "android" })
             port = ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1")).use { it.localPort }
-            val config = Config.build(selected, port, secret)
+            val candidates = if (data.smart || data.failover) data.pool(selected) else emptyList()
+            var current = 0
+            do { exitPort = ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1")).use { it.localPort } } while (exitPort == port)
+            val config = Config.build(selected, port, secret, candidates, exitPort)
             Libbox.checkConfig(config)
             val handlers = object : CommandServerHandler {
                 override fun serviceStop() { requestStop() }
@@ -100,22 +105,50 @@ class AzadiVpnService : VpnService() {
             server!!.startOrReloadService(config, OverrideOptions())
             currentCoroutineContext().ensureActive()
             stage = "verification"
-            val verified = HealthChecks.latency(::probe)
+            suspend fun choose(skip: Int): Boolean {
+                if (candidates.size < 2) return false
+                val best = bestRoute(candidates.size, skip) { i, target -> probe(target, "azadi-$i", 4000) } ?: return false
+                currentCoroutineContext().ensureActive()
+                if (best != current) selectRoute(best)
+                current = best
+                profile = candidates[current]
+                return true
+            }
+            if (data.smart) choose(-1)
+            var verified = HealthChecks.latency { probe(it) }
+            if (verified == null && data.failover && choose(current)) verified = HealthChecks.latency { probe(it) }
             check(verified != null) { "VPN outbound could not be verified" }
             currentCoroutineContext().ensureActive()
             if (stopping) return
-            publish(TunnelState("connected", selected.name, SystemClock.elapsedRealtime(), latency = verified))
-            getSystemService(NotificationManager::class.java).notify(1, notification(if (fa) "اتصال تأیید شد · ${selected.name}" else "Verified · ${selected.name}"))
+            publish(TunnelState("connected", profile!!.name, SystemClock.elapsedRealtime(), latency = verified))
+            announce()
+            var sampled = SystemClock.elapsedRealtime()
             var ticks = 0; var healthFailures = 0
             while (currentCoroutineContext().isActive && !stopping) {
                 delay(1500)
                 val old = Tunnel.state.value
                 if (SessionDeadline.expired(old.deadline, SystemClock.elapsedRealtime())) { requestStop(); break }
                 val totals = runCatching { api("/connections") }.getOrNull()
-                if (totals != null) publish(Tunnel.state.value.copy(upload = totals.optLong("uploadTotal"), download = totals.optLong("downloadTotal")))
+                if (totals != null && !stopping) {
+                    val time = SystemClock.elapsedRealtime()
+                    publish(Tunnel.state.value.sample(totals.optLong("uploadTotal"), totals.optLong("downloadTotal"), time - sampled))
+                    sampled = time
+                }
                 if (++ticks % 15 == 0) {
-                    val latency = HealthChecks.latency(::probe)
+                    var latency = HealthChecks.latency { probe(it) }
                     if (latency == null) healthFailures++ else healthFailures = 0
+                    if (healthFailures >= 2 && data.failover && candidates.size > 1) {
+                        if (choose(current)) {
+                            currentCoroutineContext().ensureActive()
+                            latency = HealthChecks.latency { probe(it) }
+                            currentCoroutineContext().ensureActive()
+                            publish(Tunnel.state.value.copy(profileName = profile!!.name, switches = Tunnel.state.value.switches + 1, country = "", latency = latency))
+                            if (latency != null) { healthFailures = 0; announce() }
+                        }
+                        // Keep the tunnel up during an outage so routed traffic cannot fall back to direct.
+                        publish(Tunnel.state.value.copy(latency = latency))
+                        continue
+                    }
                     check(healthFailures < 2) { "VPN health check failed" }
                     publish(Tunnel.state.value.copy(latency = latency))
                 }
@@ -124,7 +157,7 @@ class AzadiVpnService : VpnService() {
             throw e
         } catch (e: Exception) {
             stopping = true
-            val detail = Diagnostics.safe("stage=$stage\n" + (e.message ?: e.javaClass.simpleName).replace(secret.takeIf { it.isNotEmpty() } ?: "\u0000", "[redacted]"), profile)
+            val detail = if (store.data.value.smart || store.data.value.failover) "stage=$stage" else Diagnostics.safe("stage=$stage\n" + (e.message ?: e.javaClass.simpleName).replace(secret.takeIf { it.isNotEmpty() } ?: "\u0000", "[redacted]"), profile)
             disconnect(false)
             publish(Tunnel.state.value.copy(status = "error", latency = null, deadline = 0, error = detail))
             stopSelf()
@@ -134,8 +167,27 @@ class AzadiVpnService : VpnService() {
         val c = URL("http://127.0.0.1:$port$route").openConnection() as HttpURLConnection
         try { c.connectTimeout = 4000; c.readTimeout = 11000; c.setRequestProperty("Authorization", "Bearer $secret"); check(c.responseCode == 200) { "Engine API ${c.responseCode}" }; return JSONObject(c.inputStream.use { input -> val out = java.io.ByteArrayOutputStream(); val b = ByteArray(8192); while (true) { val n = input.read(b); if (n < 0) break; check(out.size() + n <= 2 * 1024 * 1024); out.write(b, 0, n) }; out.toString("UTF-8") }) } finally { c.disconnect() }
     }
-    private fun probe(target: String): Long {
-        val d = api("/proxies/vpn/delay?timeout=8000&url=" + java.net.URLEncoder.encode(target, "UTF-8"))
+    private fun announce() {
+        val name = profile!!.name
+        getSystemService(NotificationManager::class.java).notify(1, notification(if (fa) "اتصال تأیید شد · $name" else "Verified · $name"))
+        location?.cancel()
+        location = scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { exitCountry(exitPort, secret.takeLast(28)) }.getOrNull() }
+            if (result != null && !stopping && Tunnel.state.value.status == "connected") publish(Tunnel.state.value.copy(country = result))
+        }
+    }
+    private fun selectRoute(i: Int) {
+        val c = URL("http://127.0.0.1:$port/proxies/vpn").openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 3000; c.readTimeout = 4000; c.requestMethod = "PUT"; c.doOutput = true
+            c.setRequestProperty("Authorization", "Bearer $secret")
+            c.setRequestProperty("Content-Type", "application/json")
+            c.outputStream.use { it.write(obj("name" to "azadi-$i").toString().toByteArray()) }
+            check(c.responseCode in 200..299)
+        } finally { c.disconnect() }
+    }
+    private fun probe(target: String, name: String = "vpn", timeout: Int = 8000): Long {
+        val d = api("/proxies/$name/delay?timeout=$timeout&url=" + java.net.URLEncoder.encode(target, "UTF-8"))
         check(d.has("delay") && d.getDouble("delay").isFinite() && d.getDouble("delay") >= 0) { "Invalid VPN probe response" }
         return d.getLong("delay")
     }
@@ -148,6 +200,7 @@ class AzadiVpnService : VpnService() {
         if (deadline > 0) alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, deadline, timerIntent())
     }
     private fun disconnect(reset: Boolean = true) {
+        location?.cancel()
         if (guard.isCurrent) runCatching { getSystemService(AlarmManager::class.java).cancel(timerIntent()) }
         runCatching { server?.closeService() }; runCatching { server?.close() }; server = null
         runCatching { descriptor?.close() }; descriptor = null

@@ -6,6 +6,7 @@ const path = require('node:path');
 const net = require('node:net');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const {rank,tag}=require('./smart.cjs');
 const {authorization}=require('./unix.cjs');
 const { buildConfig } = require('./config.cjs');
 const { AppError } = require('./errors.cjs');
@@ -47,7 +48,7 @@ class Engine extends EventEmitter {
   update(changes) {
     if(changes.status&&changes.status!=='connected'){
       this.exitRequest?.abort();
-      changes.exit=null;
+      changes.exit=null;changes.checking=false;changes.degraded=false;
     }
     Object.assign(this.state,changes); this.emit('state',{...this.state}); }
   async initialize() { await lockDirectory(this.runtimeDirectory); await this.clean(); }
@@ -76,10 +77,11 @@ class Engine extends EventEmitter {
     if(this.busy||this.child)throw new AppError('connectionBusy');
     this.busy=true;
     try {
-      this.update({status:'connecting',retrying:false,vpnFlows:null,upload:0,download:0,latency:null,startedAt:null,error:null,detail:null,profileId:profile.id});
+      this.update({status:'connecting',retrying:false,switches:0,degraded:false,checking:false,rates:[],vpnFlows:null,upload:0,download:0,latency:null,startedAt:null,error:null,detail:null,profileId:profile.id});
       for(let attempt=1;attempt<=2;attempt++) {
         try {
           this.stopping=false;
+          this.state.profileId=profile.id;
           await this.startAttempt(profile,options);
           return {...this.state};
         } catch(error) {
@@ -101,7 +103,7 @@ class Engine extends EventEmitter {
     } finally { this.busy=false; }
   }
   async startAttempt(profile,options) {
-    let stage='integrity',secrets=profileSecrets(profile),lastError='',termination='';
+    let stage='integrity',secrets=profileSecrets([profile,...(options.pool||[])]),lastError='',termination='';
     const capture=b=>{lastError=scrub(lastError+String(b),secrets);};
     // Preserve the reason and stage even when unrelated app errors fill logs.
     const detail=e=>scrub('stage='+stage+'\n'+(termination?termination+'\n':'')+(e?.message&&e.message!==e.code?e.message:'') ,secrets).slice(0,1200)+(lastError?'\n'+scrub(lastError,secrets).slice(-2700):'');
@@ -150,7 +152,7 @@ class Engine extends EventEmitter {
         ended=true;termination=termination||'exit='+code+(signal?'; signal='+signal:'');
         if(this.child!==child)return;
         this.child=null;
-        clearInterval(this.poll);
+        clearInterval(this.poll);clearInterval(this.watch);
         if(!this.stopping && !this.busy) {
           this.update({status:'error',error:'coreFailed',detail:detail(),latency:null,startedAt:null});
           fs.unlink(this.configFile).catch(()=>{});
@@ -168,6 +170,12 @@ class Engine extends EventEmitter {
         stage='network-lock';await this.networkLock.arm(options);this.emit('network-lock');
       }
       stage='probe';
+      const pool=options.pool?.length>1?options.pool:null;
+      const session={child,pool,index:0,failover:options.failover,failures:0};
+      if(pool&&(options.smart||options.failover)){
+        if(options.smart)await this.choose(session,false);
+        else if(!await this.healthy(child))await this.choose(session,true);
+      }
       let health;const failures=[];
       for(const target of this.healthTargets) {
         if(ended)throw new AppError('coreFailed');
@@ -182,12 +190,12 @@ class Engine extends EventEmitter {
       if(ended||this.child!==child)throw new AppError('coreFailed');
       if(!health||!Number.isFinite(health.delay))throw new AppError('healthFailed','VPN probe returned no delay');
       stage='running';this.update({status:'connected',retrying:false,latency:health.delay,startedAt:Date.now(),detail:null});
-      if(this.lookupExit){
-        const request=this.exitRequest=new AbortController();
-        this.lookupExit(this.controller.exit,request.signal).then(exit=>{
-          if(!request.signal.aborted&&this.child===child&&this.state.status==='connected')this.update({exit});
-        }).catch(()=>{}); // A location lookup must never tear down a working VPN.
+      this.refreshExit(child);
+      if(pool&&options.failover){
+        this.watch=setInterval(()=>this.monitor(session),25000);
+        this.watch.unref?.();
       }
+      this.sampleTime=performance.now();
       this.poll=setInterval(()=>this.readTraffic(child),1500);
     } catch(e) {
       const error=e instanceof AppError?e:new AppError('coreFailed',e.code?'system='+e.code:'Engine operation failed');
@@ -196,6 +204,70 @@ class Engine extends EventEmitter {
         ['coreFailed','healthFailed'].includes(error.code);
       throw failure;
     }
+  }
+  refreshExit(child) {
+    if(!this.lookupExit)return;
+    this.exitRequest?.abort();
+    const request=this.exitRequest=new AbortController();
+    this.lookupExit(this.controller.exit,request.signal).then(exit=>{
+      if(!request.signal.aborted&&this.child===child&&this.state.status==='connected')this.update({exit});
+    }).catch(()=>{});
+  }
+  async measure(child,name,round) {
+    if(this.child!==child||this.stopping)return;
+    const target=this.healthTargets[round%this.healthTargets.length];
+    const result=await this.api('/proxies/'+name+'/delay?timeout=4000&url='+encodeURIComponent(target.url),5000);
+    return result?.delay;
+  }
+  async healthy(child) {
+    for(let i=0;i<this.healthTargets.length;i++){
+      try {
+        const ms=await this.measure(child,'vpn',i);
+        if(Number.isFinite(ms)&&ms>=0)return {delay:ms};
+      }catch{}
+    }
+  }
+  async choose(session,recovery) {
+    const {child,pool,index}=session;
+    const best=await rank(pool,(name,r)=>this.measure(child,name,r),recovery?index:-1);
+    if(!best||this.child!==child||this.stopping)return false;
+    if(best.i!==index){
+      const response=await this.request('http://127.0.0.1:'+this.controller.port+'/proxies/vpn',{
+        method:'PUT',headers:{Authorization:'Bearer '+this.controller.secret,'Content-Type':'application/json'},
+        body:JSON.stringify({name:tag(best.i)}),signal:AbortSignal.timeout(4000)
+      });
+      if(!response.ok||this.child!==child||this.stopping)return false;
+    }
+    session.index=best.i;
+    this.update({profileId:pool[best.i].id,latency:best.delay,exit:null,
+      switches:(this.state.switches||0)+(recovery?1:0)});
+    return true;
+  }
+  async monitor(session) {
+    const {child}=session;
+    const current=()=>this.child===child&&!this.stopping&&this.state.status==='connected';
+    if(session.checking||!current())return;
+    session.checking=true;
+    try{
+      const healthy=await this.healthy(child);
+      if(!current())return;
+      if(healthy){
+        session.failures=0;
+        this.update({latency:healthy.delay,degraded:false});
+        return;
+      }
+      this.update({latency:null,degraded:true});
+      if(++session.failures<2)return;
+      this.update({checking:true});
+      // Switch inside the existing TUN. Never release the network lock or
+      // restart the disconnect timer when a provider stops responding.
+      if(await this.choose(session,true)&&current()){
+        session.failures=0;
+        this.refreshExit(child);
+        this.update({degraded:false});
+      }
+    } catch { if(current())this.update({degraded:true}); }
+    finally {session.checking=false;if(this.child===child&&this.state.checking)this.update({checking:false});}
   }
   async readTraffic(child, timeout=1800) {
     if (!child || this.child!==child || this.reading) return;
@@ -209,14 +281,21 @@ class Engine extends EventEmitter {
         const vpnFlows=Array.isArray(connections)
           ? connections.filter(c=>Array.isArray(c?.chains)&&c.chains.includes('vpn')).length
           : null;
-        this.update({upload,download,vpnFlows});
+        const now=performance.now(), elapsed=now-this.sampleTime;
+        const rates=this.state.rates||[];
+        this.sampleTime=now;
+        if(elapsed>0){
+          const rate=key=>Math.round(1000*Math.max(0,({upload,download})[key]-this.state[key])/elapsed);
+          rates.push({upload:rate('upload'),download:rate('download')});
+        }
+        this.update({upload,download,vpnFlows,rates:rates.slice(-40)});
       } catch {} // Keep the last good sample on transient controller errors.
     })();
     try { await this.reading; } finally { this.reading=null; }
   }
   async stop(reset = true) {
     this.exitRequest?.abort();
-    this.stopping = true; clearInterval(this.poll);
+    this.stopping = true; clearInterval(this.poll);clearInterval(this.watch);
     const child = this.child;
     if (child && this.state.status==='connected') {
       await this.reading;

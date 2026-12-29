@@ -38,6 +38,8 @@ class NativeRuntimeTest {
             val profile = Profiles.import(input).single()
             Libbox.checkConfig(Config.build(profile, 19090, "x".repeat(64)))
         }
+        val pool = listOf("socks5://example.com:1080","https://example.com:443").map { Profiles.import(it).single() }
+        Libbox.checkConfig(Config.build(pool.first(),19090,"x".repeat(64),pool,19091))
         work.deleteRecursively()
     }
     @Test fun keystoreVaultRoundTripsAndRejectsTamperingWithoutOverwriting() {

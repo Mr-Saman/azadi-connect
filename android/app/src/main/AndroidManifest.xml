@@ -10,6 +10,16 @@
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
+        <activity android:name=".ToggleActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <receiver android:name=".ConnectionWidget" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/connection_widget"/>
+        </receiver>
+        <service android:name=".ConnectionTile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true" android:icon="@drawable/ic_notification" android:label="@string/widget_brand">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+            <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="true"/>
+        </service>
         <!-- A user-consented VpnService qualifies for systemExempted independently of exact-alarm permissions.
              Lint does not model this VPN exemption; keep the suppression scoped to this service.
              https://developer.android.com/develop/background-work/services/fgs/service-types#system-exempted -->

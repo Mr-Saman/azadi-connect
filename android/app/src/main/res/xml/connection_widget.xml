@@ -1,0 +1,4 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="158dp" android:minHeight="60dp"
+    android:initialLayout="@layout/connection_widget" android:resizeMode="horizontal"
+    android:widgetCategory="home_screen" android:updatePeriodMillis="0" />

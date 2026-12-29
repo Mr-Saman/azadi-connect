@@ -411,8 +411,10 @@ test('dashboard direct guide and live exit use local assets and clear on disconn
  await page.locator('#direct-help').click();await expect(page.locator('#direct-guide')).toContainText('سنجش');
  await expect(page.locator('#direct-guide .k-alert--warning .k-alert__description')).toBeVisible();
  await page.keyboard.press('Escape');await page.locator('#quick-direct').check();await expect(page.locator('#iran-direct')).toBeChecked();
- await page.evaluate(()=>window.pushState({mode:'sites',sites:['openai','radiojavan'],profiles:[{id:'p',name:'اروپا ۰۱',protocol:'vless',server:'example.invalid'}],selectedId:'p',
-  connection:{status:'connected',latency:42,download:1984360000,upload:330418000,startedAt:Date.now()-5049000,exit:{country:'NL',ip:'203.0.113.8'}}}));
+ await page.evaluate(()=>window.pushState({version:'1.4.0',mode:'sites',sites:['openai','radiojavan'],profiles:[{id:'p',name:'اروپا ۰۱',protocol:'vless',server:'example.invalid'}],selectedId:'p',
+  connection:{status:'connected',latency:42,rates:Array.from({length:40},(_,i)=>({download:Math.round((1+Math.sin(i*.7)*.4+Math.cos(i*1.6)*.4)*3200000),upload:Math.round((1+Math.sin(i*.42)*.7)*240000)})),download:1984360000,upload:330418000,startedAt:Date.now()-5049000,exit:{country:'NL',ip:'203.0.113.8'}}}));
+ await expect(page.locator('#download-rate')).toContainText('/s');
+ await expect(page.locator('#route-map')).toBeVisible();
  await expect(page.locator('#exit-country')).toHaveText('هلند');await expect(page.locator('#exit-ip')).toHaveText('203.0.113.8');
  await expect.poll(()=>page.locator('#exit-flag').evaluate(e=>e.naturalWidth)).toBeGreaterThan(0);
  await expect(page.locator('#quick-direct')).toBeDisabled();
@@ -445,7 +447,7 @@ test('Unix preview shows key store, case-sensitive executables and no Windows-on
  for(const [platform,backend] of [['darwin','Keychain'],['linux','Keyring']]){
   await page.evaluate(platform=>window.pushState({platform,mode:'single',singleApp:'/Applications/Example.app/Contents/MacOS/Example'}),platform);
   await page.locator('[data-page=dashboard]').click();
-  await expect(page.locator('#quick-app-list')).toHaveText('Example');
+  await expect(page.locator('#quick-app-list bdi')).toHaveText('Example');
   await page.locator('[data-page=settings]').click();
   await expect(page.locator('#vault-state')).toHaveText(backend);
   await expect(page.locator('#unix-note')).toBeVisible();
@@ -453,4 +455,15 @@ test('Unix preview shows key store, case-sensitive executables and no Windows-on
   await page.locator('[data-page=apps]').click();
   await expect(page.locator('#running-apps')).toBeHidden();
  }
+});
+test('smart preferences, selected path and specific advice',async({page})=>{
+ await page.locator('#language').click();
+ await page.locator('[data-page=settings]').click();
+ await page.locator('#smart').check();await page.locator('#failover').check();
+ await page.evaluate(()=>window.pushState({poolSize:2,profiles:[{id:'p',name:'Route B',protocol:'vless'}],connection:{status:'connected',profileId:'p',switches:1}}));
+ await expect(page.locator('#smart')).toBeDisabled();
+ await page.locator('[data-page=dashboard]').click();
+ await expect(page.locator('#profile-info')).toContainText('Route B');
+ await page.evaluate(()=>window.pushState({connection:{status:'error',error:'healthFailed',detail:'stage=probe'}}));
+ await expect(page.locator('#doctor-advice')).toContainText('system clock');
 });

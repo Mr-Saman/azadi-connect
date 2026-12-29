@@ -47,11 +47,12 @@ private val control = RoundedCornerShape(12.dp)
     if (intro) Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xcc02172e),Color.Transparent))))
 }
 
-@Composable fun ConnectionBanner(w: Words, status: String, locked: Boolean, click: () -> Unit) {
+@Composable fun ConnectionBanner(w: Words, status: String, locked: Boolean, country: String, click: () -> Unit) {
     val up = status == "connected"
     val busy = status == "connecting"
     Box(Modifier.fillMaxWidth().clip(card).border(1.dp,Color.White.copy(alpha=.12f),card)) {
         Landscape(up)
+        ExitGlobe(country,w("کشور خروجی تقریبی","Approximate exit country"), Modifier.align(Alignment.CenterEnd).fillMaxWidth(.44f).aspectRatio(1f))
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(9.dp).background(when(status) {

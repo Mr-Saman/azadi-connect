@@ -10,6 +10,7 @@ const encryption=require('./lib/unix.cjs').keyring(safeStorage,process.platform)
 const { Vault, systemExe } = require('./lib/vault.cjs');
 const iran=require('./data/iran.json');
 const { NetworkLock } = require('./lib/network-lock.cjs');
+const {candidates}=require('./lib/smart.cjs');
 const { Engine } = require('./lib/engine.cjs');
 const { importProfiles, MAX_IMPORT } = require('./lib/importers.cjs');
 const { normalizeApp } = require('./lib/config.cjs');
@@ -53,6 +54,7 @@ app.on('second-instance',(_,args)=>{
 });
 function snapshot() {
   return { version:app.getVersion(), startupCheck:app.isPackaged&&process.platform==='win32', platform:process.platform, disconnectAt:sessionTimer.deadline, update:updater?.state,
+    smart:!!data.smart,failover:!!data.failover, poolSize:candidates(data.profiles.find(p=>p.id===data.selectedId),data.profiles).length,
     subscriptions:subscriptions?.summary()||[],
     profiles:data.profiles.map(p=>({id:p.id,groupId:p.groupId,name:p.name,protocol:p.protocol,notes:p.notes,server:p.endpoint.server || p.endpoint.peers?.[0]?.address || p.endpoint.servers?.[0]?.server || ''})),
     sites:data.sites||[], iranDirect:!!data.iranDirect, iranDate:iran.date, iranCount:iran.ipv4.length+iran.ipv6.length,
@@ -196,9 +198,11 @@ function wireHandlers() {
   });
   handler('preferences',async changes=>{
     validatePreferences(changes);
+    if(changes.smart!==undefined||changes.failover!==undefined)idle();
     if(unix&&changes.killSwitch!==undefined)throw new AppError('invalidMode');
     if(changes.mode!==undefined||changes.killSwitch===true||changes.iranDirect!==undefined||changes.sites!==undefined)idle();
     if(changes.killSwitch!==undefined){if(typeof changes.killSwitch!=='boolean')throw new AppError('operationFailed');if(changes.killSwitch){idle();data.killSwitch=true;}else{await restoreNetwork();}}
+    for(const key of ['smart','failover'])if(changes[key]!==undefined)data[key]=changes[key];
     if(changes.sites!==undefined)data.sites=changes.sites;
     if(changes.iranDirect!==undefined)data.iranDirect=changes.iranDirect;
     if(changes.mode!==undefined){idle();data.mode=changes.mode;
@@ -214,6 +218,11 @@ function wireHandlers() {
     const p=data.profiles.find(p=>p.id===data.selectedId);if(!p)throw new AppError('selectProfile');
     const options=await connectionOptions(data,executable,process.platform);
     updater.assertConnectable();
+    if(data.smart||data.failover) {
+      options.pool=candidates(p,data.profiles);
+      options.smart=!!data.smart;
+      options.failover=!!data.failover;
+    }
     await engine.connect(p,options);return snapshot();
   },true);
   handler('disconnect',async()=>{sessionTimer.clear();await engine.stop();return snapshot();},true);

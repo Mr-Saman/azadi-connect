@@ -5,6 +5,9 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
@@ -15,12 +18,12 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-data class AppData(val profiles: List<Profile> = emptyList(), val selectedId: String = "", val apps: Set<String> = emptySet(), val mode: String = "system", val language: String = "fa", val dark: Boolean = true) {
-    fun json() = obj("profiles" to arr(profiles.map { it.json() }), "selectedId" to selectedId, "apps" to arr(apps), "mode" to mode, "language" to language, "dark" to dark)
+data class AppData(val profiles: List<Profile> = emptyList(), val selectedId: String = "", val apps: Set<String> = emptySet(), val mode: String = "system", val language: String = "fa", val dark: Boolean = true, val smart: Boolean = false, val failover: Boolean = false) {
+    fun json() = obj("profiles" to arr(profiles.map { it.json() }), "selectedId" to selectedId, "apps" to arr(apps), "mode" to mode, "language" to language, "dark" to dark, "smart" to smart, "failover" to failover)
     companion object {
         fun from(j: JSONObject): AppData {
             val profiles = j.getJSONArray("profiles").let { a -> (0 until a.length()).map { Profile.from(a.getJSONObject(it)) } }
-            return AppData(profiles, j.optString("selectedId"), j.optJSONArray("apps")?.strings()?.toSet().orEmpty(), j.optString("mode", "system"), j.optString("language", "fa"), j.optBoolean("dark", true))
+            return AppData(profiles, j.optString("selectedId"), j.optJSONArray("apps")?.strings()?.toSet().orEmpty(), j.optString("mode", "system"), j.optString("language", "fa"), j.optBoolean("dark", true), j.optBoolean("smart"), j.optBoolean("failover"))
         }
     }
 }
@@ -55,7 +58,7 @@ class Vault(context: Context) {
     @Synchronized fun update(change: (AppData) -> AppData) {
         val old = mutable.value
         val next = change(old)
-        if (Tunnel.state.value.status in listOf("connecting", "connected")) check(next.profiles == old.profiles && next.selectedId == old.selectedId && next.apps == old.apps && next.mode == old.mode) { "Disconnect first" }
+        if (Tunnel.state.value.status in listOf("connecting", "connected")) check(next.profiles == old.profiles && next.selectedId == old.selectedId && next.apps == old.apps && next.mode == old.mode && next.smart == old.smart && next.failover == old.failover) { "Disconnect first" }
         require(next.profiles.size <= 500 && next.mode in listOf("system", "apps") && next.language in listOf("fa", "en"))
         val cipher = Cipher.getInstance("AES/GCM/NoPadding"); cipher.init(Cipher.ENCRYPT_MODE, key())
         val plaintext = next.json().toString().toByteArray(Charsets.UTF_8)
@@ -81,7 +84,13 @@ class AzadiApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         try { vault = Vault(this) } catch (_: Exception) { startupError = true }
+        if (!startupError) {
+            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+            kotlinx.coroutines.flow.combine(vault.data,Tunnel.state) { data,tunnel ->
+                Triple(data.language,data.selectedId,tunnel.status)
+            }.distinctUntilChanged().onEach { refreshControls(this) }.launchIn(scope)
+        }
     }
 }
-data class TunnelState(val status: String = "disconnected", val profileName: String = "", val startedAt: Long = 0, val deadline: Long = 0, val upload: Long = 0, val download: Long = 0, val latency: Long? = null, val error: String = "")
+data class TunnelState(val status: String = "disconnected", val profileName: String = "", val startedAt: Long = 0, val deadline: Long = 0, val upload: Long = 0, val download: Long = 0, val latency: Long? = null, val error: String = "", val switches: Int = 0, val country: String = "", val rates: List<Rate> = emptyList())
 object Tunnel { val owner = java.util.concurrent.atomic.AtomicReference(""); val state = MutableStateFlow(TunnelState()) }
