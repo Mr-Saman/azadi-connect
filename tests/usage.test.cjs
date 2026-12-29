@@ -76,3 +76,24 @@ test('slow writes serialize and keep samples received during a save',async()=>{
   release();await Promise.all([first,second]);
   assert.deepEqual(results,[bytes(1),bytes(2)]);
 });
+test('per-app attribution survives midnight, restart and earlier unassigned days',async()=>{
+ let saved={days:{'2026-01-30':bytes(7)}},now=new Date(2026,0,31,23,59);
+ const store={read:async()=>saved,write:async data=>{saved=data;}};
+ const u=new Usage(store,()=>now);await u.load();
+ const flow=(d,n)=>({id:'sensitive-id',metadata:{host:'private',processPath:'C:\\Users\\private\\App.EXE (PC\\alice)'},...bytes(d,n)});
+ u.sample(bytes(100,10),[flow(80,10)]);u.sample(bytes(100,10),[flow(80,10)]);
+ now=new Date(2026,1,1,0,1);
+ u.sample(bytes(160,20),[flow(140,12)]);
+ assert.deepEqual(u.report('day').rows,[{name:'app.exe',...bytes(60,2)},{name:null,...bytes(0,8)}]);
+ assert.deepEqual(u.report('month','2026-01-13').rows,[{name:'app.exe',...bytes(80,10)},{name:null,...bytes(27)}]);
+ await u.flush();assert.doesNotMatch(JSON.stringify(saved),/alice|private|sensitive/i);
+ const v=new Usage(store,()=>now);await v.load();assert.doesNotMatch(JSON.stringify(v.summary()),/exe/);
+ assert.deepEqual(v.report('week'),{start:'2026-01-31',end:'2026-02-06',rows:[{name:'app.exe',...bytes(140,12)},{name:null,...bytes(20,8)}]});
+ assert.throws(()=>v.report('week','2026-01-32'));assert.throws(()=>v.report('day','2026-03-01'));
+});
+test('duplicates, counter resets and unknown flows never inflate per-app totals',()=>{
+ const u=new Usage({});
+ const c={id:'a',metadata:{processPath:'b.exe'},...bytes(55,34)};
+ u.sample(bytes(10,6),[c,c]);u.sample(bytes(4,2),[{...c,...bytes(2,1)}]);
+ assert.deepEqual(u.report('day').rows,[{name:'b.exe',...bytes(12,7)},{name:null,...bytes(2,1)}]);
+});

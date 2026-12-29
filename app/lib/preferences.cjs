@@ -7,6 +7,7 @@ function validatePreferences(changes){
   if(changes[key]!==undefined&&!allowed.includes(changes[key]))throw new AppError(key==='mode'?'invalidMode':'operationFailed');
  }
  if(changes.sites!==undefined)validateSites(changes.sites);
+ if(changes.reporting!==undefined&&typeof changes.reporting!=='boolean')throw new AppError('operationFailed');
  if(changes.iranDirect!==undefined&&typeof changes.iranDirect!=='boolean')throw new AppError('operationFailed');
  if(changes.killSwitch!==undefined&&typeof changes.killSwitch!=='boolean')throw new AppError('operationFailed');
 }

@@ -1,7 +1,12 @@
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 const invoke = (channel,...args) => ipcRenderer.invoke(channel,...args);
+// Never forward browser event text, URLs, source files or stacks.
+for(const type of ['error','unhandledrejection']){
+ window.addEventListener(type,()=>{invoke('renderer-failure').catch(()=>{});});
+}
 contextBridge.exposeInMainWorld('azadi',Object.freeze({
+  usageReport:(period,anchor)=>invoke('usage-report',period,anchor),
   update:action=>invoke('update',action), setTimer:minutes=>invoke('session-timer',minutes), state:()=>invoke('state'), importFile:credentials=>invoke('import-file',credentials),
   importText:(raw,credentials)=>invoke('import-text',raw,credentials),
   addSubscription:(name,url)=>invoke('add-subscription',name,url),

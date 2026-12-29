@@ -37,11 +37,17 @@ class Engine extends EventEmitter {
     super(); this.spawn=services.spawn||spawn; this.request=services.fetch||fetch; this.pause=services.pause||pause; this.networkLock=services.networkLock;
     this.inspectNetwork=services.inspectNetwork||inspectNetwork;
     this.canRetry=services.canRetry||(()=>true);
+    this.lookupExit=services.lookupExit;
     this.healthTargets=services.healthTargets||HEALTH_TARGETS;
     this.coreDirectory = coreDirectory; this.runtimeDirectory = runtimeDirectory;
     this.state = { status: 'disconnected', upload: 0, download: 0, latency: null, startedAt: null }; this.stopping = false; this.busy = false;
   }
-  update(changes) { Object.assign(this.state,changes); this.emit('state',{...this.state}); }
+  update(changes) {
+    if(changes.status&&changes.status!=='connected'){
+      this.exitRequest?.abort();
+      changes.exit=null;
+    }
+    Object.assign(this.state,changes); this.emit('state',{...this.state}); }
   async initialize() { await lockDirectory(this.runtimeDirectory); await this.clean(); }
   async clean() { for (const n of await fs.readdir(this.runtimeDirectory)) if (/^(session-[a-f0-9]+\.json|lock-[a-f0-9]+\.policy)$/.test(n)) await fs.unlink(path.join(this.runtimeDirectory,n)).catch(()=>{}); }
   async verifyCore() {
@@ -100,6 +106,12 @@ class Engine extends EventEmitter {
     try {
       await this.verifyCore();
       this.controller={port:await freePort(),secret:crypto.randomBytes(32).toString('hex')};
+      if(this.lookupExit){
+        let port;
+        do{port=await freePort();}while(port===this.controller.port);
+        this.controller.exit={port,password:crypto.randomBytes(24).toString('hex')};
+        secrets.push(this.controller.exit.password);
+      }
       stage='bootstrap';
       const network=await this.inspectNetwork();
       const config=buildConfig(profile,{...options,nativeIPv6:network.ipv6},this.controller);
@@ -164,6 +176,12 @@ class Engine extends EventEmitter {
       if(ended||this.child!==child)throw new AppError('coreFailed');
       if(!health||!Number.isFinite(health.delay))throw new AppError('healthFailed','VPN probe returned no delay');
       stage='running';this.update({status:'connected',retrying:false,latency:health.delay,startedAt:Date.now(),detail:null});
+      if(this.lookupExit){
+        const request=this.exitRequest=new AbortController();
+        this.lookupExit(this.controller.exit,request.signal).then(exit=>{
+          if(!request.signal.aborted&&this.child===child&&this.state.status==='connected')this.update({exit});
+        }).catch(()=>{}); // A location lookup must never tear down a working VPN.
+      }
       this.poll=setInterval(()=>this.readTraffic(child),1500);
     } catch(e) {
       const error=e instanceof AppError?e:new AppError('coreFailed',e.code?'system='+e.code:'Engine operation failed');
@@ -179,16 +197,22 @@ class Engine extends EventEmitter {
       try {
         const {uploadTotal:upload,downloadTotal:download,connections}=await this.api('/connections',timeout);
         if (this.child!==child || ![upload,download].every(n=>Number.isSafeInteger(n)&&n>=0)) return;
-        // Send only a count to the renderer. Hosts and process identities stay out of state.
+        // The private usage collector consumes this sample synchronously.
+        // Never put connection metadata in state sent to the renderer.
+        this.emit('traffic',{download,upload},connections);
         const vpnFlows=Array.isArray(connections)
           ? connections.filter(c=>Array.isArray(c?.chains)&&c.chains.includes('vpn')).length
           : null;
         this.update({upload,download,vpnFlows});
-      } catch {} // Keep the last good sample on transient controller errors.
+        this.pollErrors=0;
+      } catch {
+        if(this.child===child&&(this.pollErrors=(this.pollErrors||0)+1)===3)this.emit('traffic-failed');
+      }
     })();
     try { await this.reading; } finally { this.reading=null; }
   }
   async stop(reset = true) {
+    this.exitRequest?.abort();
     this.stopping = true; clearInterval(this.poll);
     const child = this.child;
     if (child && this.state.status==='connected') {

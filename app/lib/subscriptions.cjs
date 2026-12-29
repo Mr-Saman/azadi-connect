@@ -139,8 +139,8 @@ function groupSummary({id,name,updatedAt,skipped}){
   return {id,name,updatedAt,skipped};
 }
 class Subscriptions {
-  constructor({read,commit,available,notify,fetch=download,clock=Date.now}){
-    Object.assign(this,{read,commit,available,notify,fetch,clock});
+  constructor({read,commit,available,notify,fetch=download,clock=Date.now,onError=()=>{}}){
+    Object.assign(this,{read,commit,available,notify,fetch,clock,onError});
     this.pending=new Set();
     this.failures=new Map();
   }
@@ -181,7 +181,7 @@ class Subscriptions {
         const now=this.clock(),failed=this.failures.get(group.id);
         if(now-group.updatedAt<REFRESH_MS || (failed&&now-failed.time<15*60000))continue;
         if(!this.read().subscriptions.some(g=>g.id===group.id&&g.updatedAt===group.updatedAt))continue;
-        await this.sync(group).catch(()=>{});
+        await this.sync(group).catch(this.onError);
       }
     }finally{this.checking=false;}
   }

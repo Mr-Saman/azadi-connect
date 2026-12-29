@@ -62,11 +62,17 @@ function buildConfig(profile, options, controller) {
       // standard WireGuard bind's unnecessary udp6 socket on IPv4 servers.
       ...(ipv4WireGuard?[{type:'direct',tag:'wireguard-transport',connect_timeout:'10s'}]:[]),
       ...(isEndpoint ? [] : [endpoint])],
-    route: { auto_detect_interface: true, default_domain_resolver: 'bootstrap', rules,
+    route: { find_process: true, auto_detect_interface: true, default_domain_resolver: 'bootstrap', rules,
       final: options.mode === 'system' ? 'vpn' : 'direct' },
     experimental: { clash_api: { external_controller: `127.0.0.1:${controller.port}`, secret: controller.secret,
       access_control_allow_origin: ['http://azadi.invalid'], access_control_allow_private_network: false } }
   };
+  if(controller.exit){
+    const {port,password}=controller.exit;
+    config.inbounds.push({type:'http',tag:'exit-probe',listen:'127.0.0.1',listen_port:port,users:[{username:'azadi',password}]});
+    rules.unshift({inbound:'exit-probe',ip_cidr:['1.1.1.1/32'],port:443,action:'route',outbound:'vpn'},
+      {inbound:'exit-probe',action:'reject'});
+  }
   if (isEndpoint) config.endpoints = [endpoint];
   if(sites){
     config.dns.rules=[{domain_suffix:sites.domains,action:'route',server:'secure-dns'}];

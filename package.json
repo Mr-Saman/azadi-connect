@@ -19,13 +19,16 @@
     "build:guardian": "node scripts/build-guardian.mjs",
     "build:win": "npm run assets && npm run build:guardian && electron-builder --win nsis --x64 --publish never",
     "build:dir": "electron-builder --win dir --x64 --publish never",
-    "test:startup": "node scripts/startup-smoke.cjs"
+    "test:startup": "node scripts/startup-smoke.cjs",
+    "pretest:ui": "node scripts/flags.cjs",
+    "prestart": "node scripts/flags.cjs"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",
     "electron": "45.0.0",
     "electron-builder": "26.15.3",
     "fflate": "0.8.2",
+    "flag-icons": "7.10.0",
     "resedit": "3.1.0"
   },
   "build": {
@@ -33,6 +36,10 @@
     "productName": "Azadi Connect",
     "copyright": "Copyright © 2026 Azadi Connect contributors",
     "asar": true,
+    "electronLanguages": [
+      "en-US",
+      "fa"
+    ],
     "afterPack": "build/after-pack.cjs",
     "directories": {
       "output": "dist",
@@ -78,6 +85,7 @@
       ],
       "language": "1033",
       "license": "LICENSE"
-    }
+    },
+    "beforePack": "scripts/flags.cjs"
   }
 }
