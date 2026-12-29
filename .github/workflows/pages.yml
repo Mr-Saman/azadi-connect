@@ -2,7 +2,7 @@ name: Publish Azadi Connect site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'scripts/site.sh', 'docs/screenshots/**', 'docs/branding/**', 'ui/assets/**', 'licenses/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'scripts/site.sh', 'scripts/pin-site.cjs', 'docs/screenshots/**', 'docs/branding/**', 'ui/assets/**', 'licenses/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,16 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - run: bash scripts/site.sh
+      - name: Pin verified downloads for visitors without GitHub API access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/latest.json"
+          tag=$(jq -r '.tag_name' "$RUNNER_TEMP/latest.json")
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release download "$tag" -p SHA256SUMS.txt -O "$RUNNER_TEMP/SHA256SUMS.txt"
+          node scripts/pin-site.cjs "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/SHA256SUMS.txt"
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: dist/pages

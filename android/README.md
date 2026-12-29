@@ -37,7 +37,7 @@ Disconnecting or expiry stops the tunnel. Android system lockdown remains active
 
 ### Updates and signing
 
-GitHub Releases distributes the signed APK. The CI artifacts are debug builds only. Android and the updater reject a change of signer.
+GitHub Releases distributes the signed APK. Install release APKs from GitHub Releases. CI artifacts include debug builds and a temporary unsigned intermediate. Android and the updater reject a change of signer.
 
 Release certificate SHA-256 for org.azadi.connect
 
@@ -52,7 +52,14 @@ android/scripts/sign-release.sh
 
 The signing script checks the pinned certificate fingerprint, package name and alignment before placing the APK in dist/.
 
-For a public Android release, use a securely stored, persistent release keystore, bump versionCode/versionName, attach **Azadi-Connect-VERSION-Android.apk** to the matching stable GitHub Release, and add its SHA-256 to **SHA256SUMS.txt**. Never commit a keystore or put passwords in chat, scripts or source.
+### Automatic releases
+
+Configure the repository Actions secrets `AZADI_KEYSTORE_BASE64` (base64 of the original PKCS12, alias `azadi`) and `AZADI_KEYSTORE_PASSWORD` (its password). Keep an independent encrypted backup. Never commit signing material or paste it into chat.
+
+1. Update the version in the root package and lockfile using `npm version X.Y.Z --no-git-tag-version`. Use a higher stable version. Gradle derives the version name and code from the same package version using `major * 10000 + minor * 100 + patch`. Minor and patch must each be below 100.
+2. Add `docs/releases/vX.Y.Z.md`, review and merge into `main`. To rehearse, run `gh workflow run windows.yml --ref main -f verify_release=true`. The rehearsal checks the signer and joint manifest and leaves public releases unchanged.
+3. Push the matching `vX.Y.Z` tag on that commit. The workflow runs Windows checks and the Android build, lint, unit and emulator tests. An isolated runner checks the source commit against main, signs with the two secrets and verifies the certificate. Only the signing step receives the secrets. Ordinary pushes and pull requests skip signing.
+4. The tag workflow publishes the APK, Windows installer, source and license files and a shared `SHA256SUMS.txt` before refreshing [Pages](../docs/SITE.md). It never replaces existing assets. If an earlier step fails, inspect the run and retry the failed jobs. If only Pages failed, rerun Pages alone.
 
 The update center shares this repository's latest stable release API. A newer Windows-only release is reported as having no Android APK. There is no silent installation or downloaded executable code outside Android's package installer.
 

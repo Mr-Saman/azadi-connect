@@ -10,11 +10,20 @@ The Pages workflow publishes from main on relevant pushes and supports manual
 dispatch. The project URL is https://mr-saman.github.io/azadi-connect/.
 Only dist/pages is uploaded. No access tokens are required in browser code.
 
-The site reads the latest stable release from GitHub at page load. Attach
-`Azadi-Connect-X.Y.Z-Windows-x64-Setup.exe`, a signed
-`Azadi-Connect-X.Y.Z-Android.apk` when available, and `SHA256SUMS.txt` to tag
-`vX.Y.Z`. Use the Android release signing identity, never an Actions debug key.
-If the API or assets are unavailable, the Windows link opens GitHub Releases.
-The Android buttons retain the last pinned signed APK and matching checksums.
-Refresh the static URLs and version in site/index.html when publishing a new
-Android build. Both buttons update automatically when the API returns a valid APK.
+After a joint Android and Windows release, the release workflow dispatches
+`pages.yml` on main. The deployment reads the latest stable release, checks the
+official asset URLs and compares both file digests with `SHA256SUMS.txt` and
+the GitHub asset metadata. A missing or inconsistent file stops deployment
+and preserves the last working site. The generated HTML contains both direct
+links, version labels and matching checksums, including when JavaScript or the
+GitHub API is blocked. No manual version edits are needed.
+
+At page load the browser checks the latest stable release again. It accepts
+only exact repository URLs and filenames with a checksum asset, and ignores
+older API results. To refresh after a failed Pages deployment, run
+`gh workflow run pages.yml --ref main`. This does not rebuild or resign the APK.
+
+For an offline development build, `bash scripts/site.sh` uses the original
+fallback links. Run `node scripts/pin-site.cjs latest.json SHA256SUMS.txt`
+after assembly to exercise the deployment step with saved release metadata
+and its original binary checksum file.

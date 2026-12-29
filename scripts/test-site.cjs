@@ -6,13 +6,17 @@ const path=require('node:path');
  const server=await startUiServer(path.resolve('dist/pages'));
  const browser=await chromium.launch({executablePath:process.env.AZADI_CHROMIUM});
  try{
-  for(const [width,height] of [[1440,900],[390,844],[320,760],[820,960]]){
+  for(const [width,height] of [[1440,900],[390,844],[320,760],[820,960],[768,980]]){
    const page=await browser.newPage({viewport:{width,height}});
    const errors=[];
    page.on('pageerror',err=>errors.push(err.message));
-   const tag='v1.4.0', base='https://github.com/Mr-Saman/azadi-connect/releases/download/'+tag+'/';
-   const files=['Azadi-Connect-1.4.0-Windows-x64-Setup.exe','SHA256SUMS.txt','Azadi-Connect-1.4.0-Android.apk'];
-   await page.route('https://api.github.com/**',r=>width===320?r.abort():r.fulfill({json:{tag_name:tag,assets:files.slice(0,width===390?2:3).map(name=>({name,size:1024,browser_download_url:width===820&&name.endsWith('.apk')?'https://example.org/fake.apk':base+name}))}}));
+   const fallback=await page.request.get(server.url);
+   const html=await fallback.text();
+   const original=selector=>html.match(new RegExp(selector+'[^>]*href="([^"]+)"'))[1];
+   const nextMajor=Number(original('id="apk"').split('/').at(-2).slice(1).split('.')[0])+1;
+   const tag=width===820?'v1.2.0':'v'+nextMajor+'.0.0', base='https://github.com/Mr-Saman/azadi-connect/releases/download/'+tag+'/';
+   const files=['Azadi-Connect-'+tag.slice(1)+'-Windows-x64-Setup.exe','SHA256SUMS.txt','Azadi-Connect-'+tag.slice(1)+'-Android.apk'];
+   await page.route('https://api.github.com/**',r=>width===320?r.abort():r.fulfill({json:{tag_name:tag,assets:files.slice(0,width===768?2:3).map(name=>({name,size:1024,browser_download_url:width===390&&name.endsWith('.apk')?'https://example.org/fake.apk':base+name}))}}));
    await page.goto(server.url);
    await page.waitForSelector('body.ready');
    await page.waitForSelector('.loader',{state:'hidden',timeout:4500});
@@ -28,12 +32,13 @@ const path=require('node:path');
     await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
     await page.click('#language');
    }
-   assert.equal(await page.locator('.win').first().getAttribute('href'),width===320?'https://github.com/Mr-Saman/azadi-connect/releases/latest':base+files[0]);
-   const apkBase=width===1440?base:base.replace('v1.4.0','v1.3.0');
-   const expected=apkBase+(width===1440?files[2]:files[2].replace('1.4.0','1.3.0'));
+   const updateWindows=width!==320 && (width!==820 || html.includes('id="version"></b>'));
+   assert.equal(await page.locator('.win').first().getAttribute('href'),updateWindows?base+files[0]:original('class="cta win"'));
+   assert.equal(await page.locator('#win-sums').getAttribute('href'),updateWindows?base+files[1]:original('id="win-sums"'));
+   const expected=width===1440?base+files[2]:original('id="apk"');
    assert.deepEqual(await page.locator('.apk-download').evaluateAll(links=>links.map(a=>a.href)),[expected,expected]);
-   assert.equal(await page.locator('#apk-sums').getAttribute('href'),apkBase+files[1]);
-   if(width!==320)assert.equal(await page.locator('#win-sums').getAttribute('href'),base+files[1]);
+   assert.equal(await page.locator('#apk-sums').getAttribute('href'),width===1440?base+files[1]:original('id="apk-sums"'));
+   assert.equal(await page.locator('#apk-version').textContent(),expected.split('/').at(-2));
    assert.deepEqual(errors,[]);
    console.log(width,'passed');
    await page.close();

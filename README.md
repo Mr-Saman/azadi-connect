@@ -72,7 +72,7 @@ Open **Update center**. The installed Windows app checks GitHub for a stable rel
 
 The app downloads the official full installer itself; you do not need to open GitHub or download it manually. This is **not a delta update or a silent background install**. It uses GitHub's latest stable release API and the release's `SHA256SUMS.txt`. The version, repository URL, exact asset name, size and SHA-256 must match; the file is checked again before launch. Failed downloads never become installable. Checksums protect integrity; they are not a substitute for publisher code signing. The preview remains unsigned.
 
-Release maintainers must publish a stable tag matching `package.json` and attach both `Azadi-Connect-VERSION-Windows-x64-Setup.exe` and `SHA256SUMS.txt` via the Windows release workflow. API rate limits, network restrictions, or missing release assets are reported as update failures. Update traffic uses `api.github.com`, `github.com` and GitHub's release download infrastructure. Profiles stay in the existing encrypted local vault.
+The [joint release workflow](android/README.md#automatic-releases) publishes the Windows installer, signed Android APK and shared `SHA256SUMS.txt` for a stable tag matching `package.json`. API rate limits, network restrictions, or missing release assets are reported as update failures. Update traffic uses `api.github.com`, `github.com` and GitHub's release download infrastructure. Profiles stay in the existing encrypted local vault.
 
 ### ⏱️ Time-limited sessions
 
@@ -179,7 +179,7 @@ npm run test:ui
 
 ### 🚀 Releases & development history
 
-The Windows workflow runs on pushes/PRs, manually, and when a release is published. A version tag publishes its matching GitHub Release only after all Windows checks pass. It runs the unit and bilingual UI suites, compiles both native helpers, validates 44 generated configurations, starts eight DNS/mode combinations and checks HTTP and TLS service selection against isolated local exits. Disposable Windows integration tests exercise actual production app-mode default routes, selected HTTPS through a synthetic upstream, unrelated HTTPS and fresh/shared/raw DNS with the lock off/on, upstream failure and core crash. A real two-peer WireGuard fixture sends encrypted traffic with physical IPv6 disabled, checks adapter rebind and rejects a wrong key. It also exercises persistent system filtering, recovery, real installation, reinstall over a running app, shortcut identity and data preservation. On a matching published release it uploads the EXE, SHA-256 list and pinned upstream source archive to that release. The tag must match `package.json`.
+The Windows workflow runs on pushes/PRs, manually, and when a release is published. A matching stable tag publishes a joint GitHub Release after Windows and Android tests and APK signature verification pass. It runs the unit and bilingual UI suites, compiles both native helpers, validates 44 generated configurations, starts eight DNS/mode combinations and checks HTTP and TLS service selection against isolated local exits. Disposable Windows integration tests exercise actual production app-mode default routes, selected HTTPS through a synthetic upstream, unrelated HTTPS and fresh/shared/raw DNS with the lock off/on, upstream failure and core crash. A real two-peer WireGuard fixture sends encrypted traffic with physical IPv6 disabled, checks adapter rebind and rejects a wrong key. It also exercises persistent system filtering, recovery, real installation, reinstall over a running app, shortcut identity and data preservation. The workflow also includes the pinned upstream source and license files and refreshes the [download page](docs/SITE.md).
 
 The initial implementation is developed in separate commits for the protocol core, desktop UI, validation, documentation and release packaging. Release binaries are generated from the checked-out commit, not committed into Git history.
 
@@ -321,6 +321,8 @@ npm run build:win
 خروجی در پوشهٔ `dist` قرار می‌گیرد. اینترنت برای دریافت وابستگی‌ها در زمان ساخت لازم است؛ فایل‌های رابط در نسخهٔ نصب‌شده محلی‌اند. موتور روی نسخهٔ مشخص **1.14.3** و SHA-256 مشخص قفل شده است.
 
 ### 📌 وضعیت انتشار و مشارکت
+
+برای [انتشار خودکار](android/README.md#automatic-releases)، شمارهٔ نسخه را در `package.json` و فایل قفل به‌روز کنید و یادداشت نسخه را به شاخهٔ اصلی اضافه کنید. با ارسال تگ متناظر `vX.Y.Z`، پس از موفقیت آزمون‌ها نسخهٔ امضاشدهٔ اندروید و نصب‌کنندهٔ ویندوز همراه با هش هر دو منتشر و لینک‌های سایت تازه می‌شوند.
 
 این نسخه **Preview و بدون امضای تجاری کد** است؛ ویندوز ممکن است ناشر را ناشناخته نمایش دهد. آزمون واقعی مسیریابی، DNS، قطع اتصال و سرورهای مختلف روی ویندوز همچنان لازم است و ادعای ممیزی امنیتی مستقل وجود ندارد. گزارش اعتبارسنجی در [VALIDATION.md](docs/VALIDATION.md) آمده است.
 

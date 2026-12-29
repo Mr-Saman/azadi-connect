@@ -19,16 +19,16 @@ async function latest(){
   const prefix='https://github.com/'+repo+'/releases/download/'+tag+'/';
   const valid=name=>assets.some(a=>a.name===name&&a.browser_download_url===prefix+name&&a.size>0);
   if(!valid('SHA256SUMS.txt'))return;
-  document.querySelector('#win-sums').href=prefix+'SHA256SUMS.txt';
   for(const [selector,suffix] of [['.win','Windows-x64-Setup.exe'],['.apk-download','Android.apk']]){
     const name='Azadi-Connect-'+tag.slice(1)+'-'+suffix;
     if(!valid(name))continue;
+    const windows=selector==='.win';
+    const label=document.querySelector(windows?'#version':'#apk-version');
+    // A cached API response must not downgrade the links embedded by Pages.
+    if(tag.localeCompare(label.textContent,'en',{numeric:true})<0)continue;
     for(const link of document.querySelectorAll(selector))link.href=prefix+name;
-    if(selector==='.win')document.querySelector('#version').textContent=tag;
-    else {
-      document.querySelector('#apk b').textContent=tag;
-      document.querySelector('#apk-sums').href=prefix+'SHA256SUMS.txt';
-    }
+    label.textContent=tag;
+    document.querySelector(windows?'#win-sums':'#apk-sums').href=prefix+'SHA256SUMS.txt';
   }
 }
 latest().catch(()=>{}); // Static links still work when the releases API is unavailable.
