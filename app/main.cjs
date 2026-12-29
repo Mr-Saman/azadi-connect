@@ -19,20 +19,6 @@ if(process.platform==='win32')app.setAppUserModelId('org.azadi.connect');
 const {Updater,launchInstaller}=require('./lib/updater.cjs');
 const {validatePreferences}=require('./lib/preferences.cjs');
 const {lookupExit}=require('./lib/exit.cjs');
-const {Reports}=require('./lib/reports.cjs');
-const reports=new Reports(app.getVersion(),require('./reporting.json').endpoint);
-function capture(area,error){void reports.capture(area,error).catch(()=>{});}
-process.on('uncaughtExceptionMonitor',error=>capture('application',error));
-function areaFor(name){
- if(name.includes('subscription'))return 'subscription';
- if(name.includes('profile')||name.includes('import'))return 'profiles';
- if(name.includes('app')||name==='preferences')return 'routing';
- if(name==='usage-report')return 'usage';
- if(name==='update')return 'updater';
- if(name==='restore-network')return 'networkLock';
- if(name==='connect'||name==='disconnect')return 'connection';
- return 'application';
-}
 const {Usage,dateKey}=require('./lib/usage.cjs');
 const {routing,connectionOptions,executable}=require('./lib/routing.cjs');
 const {Subscriptions,createGroup,removeGroup}=require('./lib/subscriptions.cjs');
@@ -64,7 +50,7 @@ app.on('second-instance',(_,args)=>{
   if(window){window.show();window.focus();} if(args.includes('--restore-network')){queueRecovery();}
 });
 function snapshot() {
-  return { reporting:reports.enabled,relay:reports.endpoint?new URL(reports.endpoint).hostname:null,version:app.getVersion(), startupCheck:app.isPackaged&&process.platform==='win32', platform:process.platform, disconnectAt:sessionTimer.deadline, update:updater?.state,
+  return { version:app.getVersion(), startupCheck:app.isPackaged&&process.platform==='win32', platform:process.platform, disconnectAt:sessionTimer.deadline, update:updater?.state,
     subscriptions:subscriptions?.summary()||[],
     profiles:data.profiles.map(p=>({id:p.id,groupId:p.groupId,name:p.name,protocol:p.protocol,notes:p.notes,server:p.endpoint.server || p.endpoint.peers?.[0]?.address || p.endpoint.servers?.[0]?.server || ''})),
     sites:data.sites||[], iranDirect:!!data.iranDirect, iranDate:iran.date, iranCount:iran.ipv4.length+iran.ipv6.length,
@@ -74,7 +60,7 @@ function snapshot() {
 function notify() { if(window && !window.isDestroyed()) window.webContents.send('state-change',snapshot()); updateTray(); }
 async function save() {
   try { await vault.write(data); savedData=structuredClone(data); }
-  catch(e) { capture('storage',e);data=structuredClone(savedData); notify(); throw e; }
+  catch(e) { data=structuredClone(savedData); notify(); throw e; }
   notify(); return snapshot();
 }
 function available() {
@@ -95,7 +81,6 @@ function handler(name, fn, mutation = false) {
   ipcMain.handle(name,async(event,...args)=>{
     if(event.sender !== window.webContents || event.senderFrame?.url !== uiUrl) return {ok:false,error:'untrustedWindow'};
     const execute=async()=>{try{return {ok:true,data:await fn(...args)};}catch(e){
-      if(!(e instanceof AppError)||!['disconnectFirst','connectionBusy','selectApps','selectSites','selectProfile','selectSingle','updateRequired','updateBusy','timerNeedsConnection'].includes(e.code))capture(areaFor(name),e);
       return {ok:false,error:e instanceof AppError ? e.code : 'operationFailed',detail:e instanceof AppError ? e.message : undefined};}};
     if(!mutation) return execute();
     if(quitting)return {ok:false,error:'operationFailed'};
@@ -115,7 +100,6 @@ function checkLock(){
   }).catch(()=>{
     // Keep the tunnel up if WFP is unavailable. Closing it could expose
     // traffic. Show an unverified state until a successful check or recovery.
-    capture('networkLock',new AppError('killSwitchFailed'));
     networkLock.state={...networkLock.state,unknown:true};
   }).finally(()=>{checkingLock=false;notify();});
 }
@@ -134,7 +118,6 @@ async function importRaw(raw,name,credentials) {
   data.profiles.push(...imported); data.selectedId ||= imported[0].id; return save();
 }
 function wireHandlers() {
-  handler('renderer-failure',async()=>{capture('interface',new AppError('rendererError'));return true;});
   handler('state',async()=>snapshot());
   handler('usage-report',async (period,anchor)=>usage.report(period,anchor));
   handler('update',async action=>{
@@ -213,20 +196,13 @@ function wireHandlers() {
     validatePreferences(changes);
     if(changes.mode!==undefined||changes.killSwitch===true||changes.iranDirect!==undefined||changes.sites!==undefined)idle();
     if(changes.killSwitch!==undefined){if(typeof changes.killSwitch!=='boolean')throw new AppError('operationFailed');if(changes.killSwitch){idle();data.killSwitch=true;}else{await restoreNetwork();}}
-    if(changes.reporting!==undefined){
-      if(changes.reporting&&!reports.endpoint)throw new AppError('operationFailed');
-      data.reportingEndpoint=changes.reporting?reports.endpoint:null;
-      if(!changes.reporting)reports.setConsent(false);
-    }
     if(changes.sites!==undefined)data.sites=changes.sites;
     if(changes.iranDirect!==undefined)data.iranDirect=changes.iranDirect;
     if(changes.mode!==undefined){idle();data.mode=changes.mode;
       if(data.mode==='single'&&!data.singleApp&&data.apps.length===1)data.singleApp=data.apps[0];}
     if(changes.language!==undefined){if(!['fa','en'].includes(changes.language))throw new AppError('operationFailed');data.language=changes.language;}
     if(changes.theme!==undefined){if(!['dark','light'].includes(changes.theme))throw new AppError('operationFailed');data.theme=changes.theme;}
-    await save();
-    if(changes.reporting!==undefined){reports.setConsent(changes.reporting);notify();}
-    return snapshot();
+    return save();
   },true);
   handler('connect',async()=>{
     if(process.platform!=='win32')throw new AppError('windowsOnly');
@@ -301,25 +277,20 @@ app.whenReady().then(async()=>{
   await vault.initialize(); data=await vault.read();
   if(!Array.isArray(data.profiles)||!Array.isArray(data.apps))throw new AppError('storageError');
   savedData=structuredClone(data);
-  reports.setConsent(data.reportingEndpoint===reports.endpoint);
   usage=new Usage(new Vault(vault.directory,safeStorage,'usage.vault'));
   await usage.load();
-  if(usage.unreadable)capture('usage',new AppError('storageError'));
   let day=dateKey(new Date());
   setInterval(async()=>{
     const failed=usage.failed;
     await usage.flush();
-    if(!failed&&usage.failed)capture('usage',new AppError('storageError'));
     const next=dateKey(new Date());
     if(day!==next || failed!==usage.failed){day=next;notify();}
   },15000).unref();
   engine=new Engine(coreDirectory,path.join(vault.directory,'runtime'),{networkLock,lookupExit,canRetry:()=>!quitting});
   await engine.initialize();
-  try{await networkLock.refreshForStartup(routing(data));if(networkLock.state.active)data.killSwitch=true;}catch(e){capture('networkLock',e);networkLock.state={...networkLock.state,unknown:true,error:'killSwitchFailed'};}
-  engine.on('traffic-failed',()=>capture('usage',new AppError('trafficFailed')));
+  try{await networkLock.refreshForStartup(routing(data));if(networkLock.state.active)data.killSwitch=true;}catch{networkLock.state={...networkLock.state,unknown:true,error:'killSwitchFailed'};}
   engine.on('traffic',(totals,connections)=>usage.sample(totals,connections));
   engine.on('state',state=>{
-    if(state.status==='error')capture('connection',new AppError(state.error,state.detail));
     if(state.status==='connecting')usage.start();
     if(state.status!=='connected'){
       sessionTimer.clear();
@@ -330,7 +301,6 @@ app.whenReady().then(async()=>{
   window=new BrowserWindow({width:1240,height:850,minWidth:980,minHeight:740,show:false,frame:false,backgroundColor:'#0b101d',
     title:'Azadi Connect',icon:path.join(__dirname,'../ui/assets/icon.png'),
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,devTools:!app.isPackaged}});
-  window.webContents.on('render-process-gone',()=>capture('interface',new AppError('rendererGone')));
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   window.webContents.on('will-navigate',(event,url)=>{if(url!==uiUrl)event.preventDefault();});
   window.webContents.session.setPermissionRequestHandler((_,__,callback)=>callback(false));
@@ -342,7 +312,7 @@ app.whenReady().then(async()=>{
   const updates=session.fromPartition('azadi-updates');
   updater=new Updater(app.getVersion(),path.join(app.getPath('userData'),'updates'),(...args)=>updates.fetch(...args),notify);
   if(app.isPackaged&&process.platform==='win32')await updater.loadPolicy();
-  subscriptions=new Subscriptions({read:()=>data,commit:commitSubscription,available,notify,onError:e=>capture('subscription',e)});
+  subscriptions=new Subscriptions({read:()=>data,commit:commitSubscription,available,notify});
   wireHandlers(); await window.loadFile(uiPath);window.show();
   if(process.platform==='win32'){
     setInterval(checkLock,15000).unref();
@@ -351,13 +321,13 @@ app.whenReady().then(async()=>{
   }
   if(app.isPackaged&&process.platform==='win32'){
     const periodicCheck=()=>{
-      if(!quitting&&!updater.busy&&updater.state.status!=='downloading')updater.run('check').catch(e=>capture('updater',e));
+      if(!quitting&&!updater.busy&&updater.state.status!=='downloading')updater.run('check').catch(()=>{});
     };
     if(updater.state.status==='idle')periodicCheck();
     setInterval(periodicCheck,6*60*60*1000).unref();
   }
   window.on('close',event=>{if(!quitting){event.preventDefault();window.hide();}});
   tray=new Tray(nativeImage.createFromPath(path.join(__dirname,'../ui/assets/tray.png')));tray.on('double-click',()=>window.show());updateTray();
-}).catch(e=>{capture('startup',e);dialog.showErrorBox('Azadi Connect',e.code==='vaultLocked'?'The encrypted vault could not be opened by this Windows user.':'Secure initialization failed. '+(e.code || 'startupError'));quitting=true;app.quit();});
+}).catch(e=>{dialog.showErrorBox('Azadi Connect',e.code==='vaultLocked'?'The encrypted vault could not be opened by this Windows user.':'Secure initialization failed. '+(e.code || 'startupError'));quitting=true;app.quit();});
 app.on('before-quit',event=>{if(!quitting){event.preventDefault();quitting=true;writeQueue.then(()=>engine?.stop()).finally(()=>usage?.flush()).finally(()=>app.quit());}});
 app.on('window-all-closed',()=>{if(quitting)app.quit();});

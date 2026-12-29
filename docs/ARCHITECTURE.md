@@ -23,7 +23,7 @@ The Windows installer places the application in a machine installation directory
 در این معماری، رابط محلی به سیستم‌فایل و اجرای دستور دسترسی مستقیم ندارد. ورود پروفایل، رمزگذاری، ساخت قوانین و اجرای موتور در بخش اصلی انجام می‌شوند. موتور از نسخهٔ مشخص دانلود و بررسی می‌شود؛ محافظ بومی ویندوز مدیریت طول‌عمر آن را بر عهده دارد.
 
 
-The renderer receives only the sanitized connection diagnostic and summarized firewall status. Optional reports use a bounded, allowlisted schema and require explicit consent for a configured private relay. Startup failure, control-API failure and outbound-probe failure are distinct; a child exit during the probe cannot transition into a connected state.
+The renderer receives only the sanitized connection diagnostic and summarized firewall status. Startup failure, control-API failure and outbound-probe failure are distinct; a child exit during the probe cannot transition into a connected state.
 
 The recovery startup flag is processed before opening the DPAPI vault, so a broken or inaccessible vault does not prevent releasing application-owned filters. Uninstall releases the lock before removing the helper, and aborts without deleting files if recovery fails.
 

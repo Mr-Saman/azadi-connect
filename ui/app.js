@@ -29,8 +29,14 @@ function toast(message,error=false){
 }
 function showToast(){
  const item=toastQueue.shift();if(!item){toast.current=null;return;}
- toast.current=item.message;const box=$('toast');box.replaceChildren(el('span','',item.message));
- const dismiss=el('button','toast-dismiss','×');dismiss.type='button';dismiss.setAttribute('aria-label',t('dismiss'));
+ toast.current=item.message;const box=$('toast');const icon=iconElement(item.error?'errorCircle':'info','k-alert__icon');
+ icon.setAttribute('aria-hidden','true');
+ const content=el('div','k-alert__content');
+ content.append(el('p','k-alert__title',item.message));
+ box.classList.toggle('k-alert--error',item.error);
+ box.classList.toggle('k-alert--info',!item.error);
+ box.replaceChildren(icon,content);
+ const dismiss=el('button','toast-dismiss k-alert__close','×');dismiss.type='button';dismiss.setAttribute('aria-label',t('dismiss'));
  let closed=false;const close=()=>{if(closed)return;closed=true;clearTimeout(toast.timer);box.classList.remove('visible');setTimeout(()=>{toast.current=null;showToast();},180);};
  dismiss.addEventListener('click',close);box.append(dismiss);box.classList.toggle('error',item.error);box.classList.add('visible');
  box.setAttribute('role',item.error?'alert':'status');box.setAttribute('aria-live',item.error?'assertive':'polite');
@@ -412,7 +418,7 @@ function render(){
  $('language').textContent=language==='fa'?'EN ⇄':'فا ⇄';$('profile-count').textContent=state.profiles.length.toLocaleString(language==='fa'?'fa-IR':'en-US');
  const status=state.connection.status;const active=status==='connected';const busy=status==='connecting';const locked=active||busy||state.networkLock?.active||state.networkLock?.unknown;
  $('orbital').className='connection-card '+status;
- for(const [id,key] of Object.entries({'apps-mode':'routing',language:'languageToggle',theme:'toggleTheme','close-import':'close','close-subscription':'close','win-close':'hideTray','win-max':'toggleMax','win-min':'minimize','kill-switch':'killSwitch','iran-direct':'iranDirect','direct-help':'helpDirect','close-direct':'close',reporting:'errorReporting'})){
+ for(const [id,key] of Object.entries({'apps-mode':'routing',language:'languageToggle',theme:'toggleTheme','close-import':'close','close-subscription':'close','win-close':'hideTray','win-max':'toggleMax','win-min':'minimize','kill-switch':'killSwitch','iran-direct':'iranDirect','direct-help':'helpDirect','close-direct':'close'})){
   $(id).setAttribute('aria-label',t(key));
  }
  $('status-title').textContent=t(status);$('status-caption').textContent=t(status+'Caption');$('connect-label').textContent=t(active?'disconnect':busy?'connecting':'connect');
@@ -449,9 +455,6 @@ function render(){
  renderIntro(update);
  $('mandatory').classList.toggle('hidden',!update.required);
  $('minimum').textContent=update.required?t('minimumVersion')+' '+update.minimum:'';
- $('reporting').disabled=!state.relay;
- $('reporting').checked=!!state.reporting;
- $('relay-state').textContent=state.relay||t('noRelay');
  $('quick-direct').checked=!!state.iranDirect;
  $('quick-direct').disabled=!!locked;
  $('update-status').textContent=t('update_'+update.status)+(update.version?' · '+update.version:'')+(update.status==='downloading'?' · '+update.progress+'%':'');
@@ -540,11 +543,6 @@ $('choose-sites').addEventListener('click',chooseSites);
 $('review-required').addEventListener('click',showUpdates);
 $('direct-help').addEventListener('click',()=>$('direct-guide').showModal());
 $('close-direct').addEventListener('click',()=>$('direct-guide').close());
-$('reporting').addEventListener('change',async e=>{
- const reporting=e.target.checked;
- if(reporting&&!window.confirm(t('reportNotice')+'\n'+state.relay+'\n'+t('consent'))){render();return;}
- if(!await call('preferences',{reporting}))render();
-});
 for(const id of ['iran-direct','quick-direct'])$(id).addEventListener('change',async e=>{if(!await call('preferences',{iranDirect:e.target.checked}))render();});
 $('mode-single').addEventListener('click',()=>call('preferences',{mode:'single'}));
 $('apps-mode').addEventListener('change',async event=>{if(!await call('preferences',{mode:event.target.value}))event.target.value=state.mode;});

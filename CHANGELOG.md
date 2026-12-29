@@ -1,5 +1,12 @@
 # Changelog · تغییرات 🚀
 
+## 1.3.0
+
+- Apply the bilingual Kashi desktop theme and show the verified exit IP and approximate country.
+- Add encrypted per-application history with selectable local dates and direct-routing help.
+- Check files before installation, retry Windows sharing conflicts and support minimum-version policies.
+- Limit bundled Chromium locales to Persian and US English.
+
 ## 1.2.0
 
 - Route selected services across applications and optionally bypass the VPN for listed Iranian IPv4 and IPv6 destinations.

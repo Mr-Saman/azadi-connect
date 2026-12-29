@@ -4,7 +4,7 @@
 
 # Azadi Connect · آزادی کانکت
 
-**Windows 10/11 x64** · **فارسی / English** · **GPL-3.0-or-later** · **v1.2.0**
+**Windows 10/11 x64** · **فارسی / English** · **GPL-3.0-or-later** · **v1.3.0**
 
 [Download for Windows · دانلود نسخهٔ ویندوز](https://github.com/Mr-Saman/azadi-connect/releases/latest)
 
@@ -16,7 +16,7 @@
 
 ## English
 
-> **Development branch** · The public download remains v1.2.0. Screenshots below show the next desktop interface with sample data. [Connected view](docs/screenshots/connected-fa.png) · [Light theme](docs/screenshots/connected-light-fa.png)
+> [1.3.0 build notes](docs/releases/v1.3.0.md) · Screenshots below show sample data. [Connected view](docs/screenshots/connected-fa.png) · [Light theme](docs/screenshots/connected-light-fa.png)
 
 ![Azadi Connect English interface](docs/screenshots/english-dark.png)
 
@@ -159,7 +159,7 @@ To create the installable Windows EXE:
 npm run build:win
 ```
 
-Output: `dist/Azadi-Connect-1.2.0-Windows-x64-Setup.exe`.
+Output: `dist/Azadi-Connect-1.3.0-Windows-x64-Setup.exe`.
 
 The download script pins **sing-box 1.14.3** and its official archive SHA-256. It never silently selects “latest.” The native guardian is compiled from the included C source, then its hash is recorded. The application rechecks both binaries before connecting. Installer branding, version information and the Administrator manifest are embedded with a JavaScript PE resource editor; Wine is not required for packaging on Linux.
 
@@ -172,7 +172,7 @@ npm run test:ui
 
 ### 🚀 Releases & development history
 
-The Windows workflow runs on pushes/PRs, manually, and when a release is published. A version tag publishes its matching GitHub Release only after all Windows checks pass. It runs the unit and bilingual UI suites, compiles both native helpers, validates 44 generated configurations, starts eight DNS/mode combinations and checks HTTP and TLS service selection against isolated local exits. Disposable Windows integration tests exercise actual production app-mode default routes, selected HTTPS through a synthetic upstream, unrelated HTTPS and fresh/shared/raw DNS with the lock off/on, upstream failure and core crash. A real two-peer WireGuard fixture sends encrypted traffic with physical IPv6 disabled, checks adapter rebind and rejects a wrong key. It also exercises persistent system filtering, recovery, real installation, reinstall over a running app, shortcut identity and data preservation. On a published `v1.2.0` release it uploads the EXE, SHA-256 list and pinned upstream source archive to that release. The tag must match `package.json`.
+The Windows workflow runs on pushes/PRs, manually, and when a release is published. A version tag publishes its matching GitHub Release only after all Windows checks pass. It runs the unit and bilingual UI suites, compiles both native helpers, validates 44 generated configurations, starts eight DNS/mode combinations and checks HTTP and TLS service selection against isolated local exits. Disposable Windows integration tests exercise actual production app-mode default routes, selected HTTPS through a synthetic upstream, unrelated HTTPS and fresh/shared/raw DNS with the lock off/on, upstream failure and core crash. A real two-peer WireGuard fixture sends encrypted traffic with physical IPv6 disabled, checks adapter rebind and rejects a wrong key. It also exercises persistent system filtering, recovery, real installation, reinstall over a running app, shortcut identity and data preservation. On a matching published release it uploads the EXE, SHA-256 list and pinned upstream source archive to that release. The tag must match `package.json`.
 
 The initial implementation is developed in separate commits for the protocol core, desktop UI, validation, documentation and release packaging. Release binaries are generated from the checked-out commit, not committed into Git history.
 
@@ -180,12 +180,12 @@ The initial implementation is developed in separate commits for the protocol cor
 
 ## فارسی
 
-> این شاخه برای توسعهٔ نسخهٔ بعدی است. لینک دانلود عمومی همچنان به نسخهٔ ۱٫۲٫۰ می‌رسد. تصاویر با دادهٔ آزمایشی ثبت شده‌اند.
+> [تغییرات بیلد ۱٫۳٫۰](docs/releases/v1.3.0.md) · دانلود عمومی از آخرین انتشار پایدار انجام می‌شود. تصاویر با دادهٔ آزمایشی ثبت شده‌اند.
 >
-> [راهنمای واسط گزارش و به‌روزرسانی الزامی](docs/REPORTING-AND-UPDATES.fa.md) · [نقشهٔ توسعهٔ پلتفرم‌ها](docs/PLATFORMS.fa.md)
+> [راهنمای به‌روزرسانی الزامی](docs/UPDATES.fa.md) · [نقشهٔ توسعهٔ پلتفرم‌ها](docs/PLATFORMS.fa.md)
 
 - پس از اتصال، کشور تقریبی و IP خروجی از درخواست امن به Cloudflare از داخل تونل به دست می‌آیند. پرچم‌ها محلی‌اند. [راهنمای کنار «اتصال مستقیم به IPهای ایران»](docs/screenshots/direct-guide.png) نحوهٔ کار و پیامدهای حریم خصوصی را توضیح می‌دهد.
-- گزارش خودکار خطا فقط با پیکربندی واسط و رضایت کاربر فعال می‌شود. پس از دریافت سیاست به‌روزرسانی الزامی، اتصال جدید تا نصب حداقل نسخه متوقف می‌شود. قطع اتصال و بازیابی شبکه در دسترس هستند.
+- پس از دریافت سیاست به‌روزرسانی الزامی، اتصال جدید تا نصب حداقل نسخه متوقف می‌شود. قطع اتصال و بازیابی شبکه در دسترس هستند.
 
 [![آزادی کانکت، اتصال VPN فقط برای یک برنامه](docs/branding/metro-fa.png)](https://github.com/Mr-Saman/azadi-connect/releases/latest)
 
@@ -357,4 +357,4 @@ The generated bootstrap DNS transport now uses its own default direct dialer. An
 - **Linux / Node.js 24+:** `npm ci --ignore-scripts`, then `npm test`. Unit coverage includes import validation, routing configuration, engine lifecycle, preferences, timers, update checksums and translation parity.
 - **UI:** `npm run test:ui` uses Chromium and mocked desktop IPC. It does not validate Windows networking. Tests use a loopback-only HTTP fixture and regenerate screenshots under `docs/screenshots`. Set `AZADI_SCREENSHOT_DIR` to a scratch directory to preserve tracked screenshots.
 - **Windows:** follow the build instructions above and the pinned Windows CI workflow for native helpers, TUN/WFP routing, installer and real Electron startup.
-- **Current cloud review:** 69 unit tests and 27 browser UI tests pass. Browser tests use loopback HTTP, which is permitted by the managed Chromium policy, without changing production Electron navigation. See [validation details](docs/VALIDATION.md) for Windows workflow coverage and manual checks.
+- **Current cloud review:** 67 unit tests and 27 browser UI tests pass. Browser tests use loopback HTTP, which is permitted by the managed Chromium policy, without changing production Electron navigation. See [validation details](docs/VALIDATION.md) for Windows workflow coverage and manual checks.

@@ -1,7 +1,7 @@
 name: Windows build and release
 on:
   push:
-    branches: [main, 'next/update-reliability']
+    branches: [main]
     tags: ['v*']
   pull_request:
   release:
@@ -77,6 +77,7 @@ jobs:
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
             "$hash  $($_.Name)"
           } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          Get-Content dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Azadi-Connect-Windows-x64

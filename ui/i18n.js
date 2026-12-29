@@ -245,10 +245,6 @@ window.messages={
     "directExample": "اگر IP مقصد در فهرست ایران باشد، با روشن کردن این گزینه درخواست مستقیم از اینترنت خودت می‌رود. مثلاً برای سایت سنجش، اگر IP آن در فهرست باشد، نیازی به قطع VPN نداری. این قانون بر انتخاب برنامه‌ها و سرویس‌ها اولویت دارد.",
     "directWarning": "مقصد مستقیم می‌تواند IP واقعی تو را ببیند. کشور ثبت IP همیشه با محل سرور یکی نیست.",
     "unknownExit": "کشور خروجی نامشخص",
-    "errorReporting": "ارسال خودکار گزارش خطا",
-    "reportNotice": "فقط نسخه، بخش، مرحله، کد و دستهٔ علت به واسط خصوصی ارسال و در GitHub خصوصی ثبت می‌شوند. واسط می‌تواند IP اتصال را ببیند. متن خطا، نام برنامه‌ها و پروفایل‌ها ارسال نمی‌شوند.",
-    "consent": "با ارسال خودکار موافقی؟ هر زمان می‌توانی غیرفعالش کنی.",
-    "noRelay": "در این نسخه واسط گزارش پیکربندی نشده است.",
     "installerLaunch": "اجرای نصب‌کننده انجام نشد. مجوز اجرا را بررسی کن و دوباره تلاش کن.",
     "minimumVersion": "حداقل نسخهٔ لازم",
     "updateRequired": "برای اتصال جدید، برنامه را به‌روز کن."
@@ -498,10 +494,6 @@ window.messages={
     "directExample": "When enabled, destinations on the Iranian IP list use your regular connection. For example, you can reach Sanjesh without disconnecting the VPN if its IP is listed. This takes priority over app and service rules.",
     "directWarning": "Direct destinations can see your regular public IP. IP registration may differ from server location.",
     "unknownExit": "Exit country unavailable",
-    "errorReporting": "Send error reports automatically",
-    "reportNotice": "Only the version, component, stage, code and cause category go to the relay and a private GitHub issue. The relay can see the connection IP. Reports exclude raw messages, app names and profiles.",
-    "consent": "Allow automatic reporting? You can turn it off at any time.",
-    "noRelay": "No reporting relay configured in this build.",
     "installerLaunch": "Installer launch failed. Check execution permissions and retry.",
     "minimumVersion": "Minimum version",
     "updateRequired": "Update required for new connections."

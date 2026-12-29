@@ -17,7 +17,7 @@ h1{font-size:clamp(26px,3.55vh,36px)}
 .nav-item{font-weight:620;color:var(--k-text-secondary)}
 .nav-item.active{color:var(--mint);background:var(--k-bg-brand-subtle)}
 .nav-item.active::before,.mode-option.selected:after,.flight{display:none}
-.nav-item,.button,.pill,.icon-button,.mode-option,.notice,.item-row,.site-icon,.app-avatar,.app-avatar img,.empty-icon,.app-search,.file-drop,.toast,.server-badge,.stat-icon,.protocol-pill,.count,#retry-message,select,input:not([type=checkbox]),textarea{border-radius:var(--k-radius-control)}
+.nav-item,.button,.pill,.icon-button,.mode-option,.item-row,.site-icon,.app-avatar,.app-avatar img,.empty-icon,.app-search,.file-drop,.server-badge,.stat-icon,.protocol-pill,.count,#retry-message,select,input:not([type=checkbox]),textarea{border-radius:var(--k-radius-control)}
 .panel,.stat,.period,.connection-card,.server-card,.library-hero,.site-tile,dialog{border-radius:var(--k-radius-surface)}
 .panel,.stat,.period,.server-card,.site-tile{background:var(--panel);border:1px solid var(--line)}
 .button{font-weight:650}
@@ -48,7 +48,7 @@ h1{font-size:clamp(26px,3.55vh,36px)}
 #quick-direct{margin:0;margin-inline-start:auto}
 .paths{width:100%;height:auto;color:var(--mint);margin-block:14px}
 .paths text{direction:ltr;stroke:none;fill:var(--text);font:600 16px Inter}
-#direct-guide .notice,#usage-panel p{margin-block-start:14px}
+#direct-guide .k-alert,#usage-panel p{margin-block-start:14px}
 #app-range{color:var(--mint);font:600 13px Inter;text-align:match-parent}
 #app-usage th{width:34%;overflow-wrap:anywhere;user-select:text;color:var(--text)}
 #app-usage td{white-space:nowrap}
@@ -87,3 +87,14 @@ html[dir=rtl] #orbital .scenery{mask-image:linear-gradient(to right,black 64%,tr
  .mode-option strong{font-size:11px}
  .hero-content #status-caption{font-size:12px}
 }
+
+/* Official Kashi alerts share desktop placement, spacing and text wrapping. */
+.workspace-alert,.settings-grid .k-alert{margin-block-end:var(--gap)}
+.field-alert:has(.k-alert__title:empty){display:none}
+.k-alert__content{overflow-wrap:anywhere}
+.k-alert__content pre{max-width:100%;margin-bottom:0}
+.k-alert__content details{min-width:0}
+.k-alert__actions .button{min-height:32px;padding-block:6px}
+.toast.k-alert,#retry-message.k-alert{--k-alert-bg:var(--panel);box-shadow:var(--k-shadow-lg);z-index:4}
+.k-alert__close{width:32px;height:32px;border-radius:var(--k-radius-control)}
+.k-alert__close:hover{background:var(--k-bg-hover)}

@@ -30,5 +30,5 @@ The v0.1.0 release also provides `Wintun-LICENSE.txt` beside the installer as ac
 - [IPverse geo-ip-blocks](https://github.com/ipverse/geo-ip-blocks), CC0 1.0. The bundled Iran snapshot includes the upstream revision and SHA-256.
 - Service domain selections adapted from [domain-list-community](https://github.com/v2fly/domain-list-community), [MIT](licenses/domain-list-community-MIT.txt). Telegram network prefixes cross-checked against the [MetaCubeX country and service data](https://github.com/MetaCubeX/meta-rules-dat/blob/meta/geo/geoip/telegram.list).
 
-- [Kashi](https://github.com/Sepantapouya/Kashi/tree/97432964) design tokens (MIT) and variable font (SIL OFL 1.1). See licenses/Kashi-MIT.txt, licenses/Kashi-OFL.txt and licenses/Kashi-font-NOTICES.txt.
+- [Kashi](https://github.com/Sepantapouya/Kashi/tree/97432964) design tokens and Alert CSS component (MIT) and variable font (SIL OFL 1.1). See licenses/Kashi-MIT.txt, licenses/Kashi-OFL.txt and licenses/Kashi-font-NOTICES.txt.
 - [flag-icons 7.10.0](https://github.com/lipis/flag-icons), local 4×3 country SVGs, MIT. See licenses/flag-icons-LICENSE.txt.

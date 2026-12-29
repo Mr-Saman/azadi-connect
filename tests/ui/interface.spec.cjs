@@ -69,6 +69,7 @@ test('engine details stay visible as text and persistent protection has explicit
   window.azadi.restoreNetwork=async()=>({ok:true,data:{...failed,killSwitch:false,networkLock:{active:false},connection:{status:'disconnected'}}});
  });
  await page.locator('#connect').click();
+ await expect(page.locator('#connection-error.k-alert--error .k-alert__icon')).toBeVisible();
  await expect(page.locator('#connection-error')).toBeVisible();await expect(page.locator('#error-detail')).toContainText('exit=23');
  await expect(page.locator('#error-detail')).toContainText('<img src=x>');expect(await page.locator('#error-detail img').count()).toBe(0);
  await expect(page.locator('#error-message')).not.toContainText('kill switch');
@@ -140,6 +141,8 @@ test('floating errors are dismissible and cannot inject markup',async({page})=>{
  await page.evaluate(()=>toast('<img src=x onerror=alert(1)>',true));
  await expect(page.locator('#toast')).toHaveAttribute('role','alert');
  await expect(page.locator('#toast img')).toHaveCount(0);
+ await expect(page.locator('#toast.k-alert--error .k-alert__icon svg')).toBeVisible();
+ await expect(page.locator('#toast .k-alert__close')).toHaveAccessibleName(/.+/);
  await page.locator('#toast button').click();
  await expect(page.locator('#toast')).not.toHaveClass(/visible/);
 });
@@ -400,6 +403,7 @@ test('empty services mode never starts a whole-system connection',async({page})=
 });
 test('dashboard direct guide and live exit use local assets and clear on disconnect',async({page})=>{
  await page.locator('#direct-help').click();await expect(page.locator('#direct-guide')).toContainText('سنجش');
+ await expect(page.locator('#direct-guide .k-alert--warning .k-alert__description')).toBeVisible();
  await page.keyboard.press('Escape');await page.locator('#quick-direct').check();await expect(page.locator('#iran-direct')).toBeChecked();
  await page.evaluate(()=>window.pushState({mode:'sites',sites:['openai','radiojavan'],profiles:[{id:'p',name:'اروپا ۰۱',protocol:'vless',server:'example.invalid'}],selectedId:'p',
   connection:{status:'connected',latency:42,download:1984360000,upload:330418000,startedAt:Date.now()-5049000,exit:{country:'NL',ip:'203.0.113.8'}}}));
@@ -412,13 +416,9 @@ test('dashboard direct guide and live exit use local assets and clear on disconn
  await page.evaluate(()=>window.pushState({connection:{status:'disconnected'}}));
  await expect(page.locator('#exit-row')).toBeHidden();await expect(page.locator('#exit-ip')).toHaveText('');
 });
-test('mandatory policy allows disconnect and update access, reporting requires consent',async({page})=>{
+test('mandatory policy allows disconnect and update access',async({page})=>{
  await page.evaluate(()=>window.pushState({language:'en',update:{status:'available',required:true,minimum:'1.3.0',version:'1.3.1'},connection:{status:'connected'}}));
  await expect(page.locator('#connect')).toBeEnabled();
  await page.evaluate(()=>window.pushState({connection:{status:'disconnected'}}));await expect(page.locator('#connect')).toBeDisabled();
  await page.locator('#review-required').click();await expect(page.locator('#update-action')).toBeEnabled();
- await expect(page.locator('#reporting')).toBeDisabled();await page.evaluate(()=>window.pushState({relay:'relay.example'}));
- page.once('dialog',d=>d.dismiss());await page.locator('#reporting').click();await expect(page.locator('#reporting')).not.toBeChecked();
- page.once('dialog',d=>d.accept());await page.locator('#reporting').click();await expect(page.locator('#reporting')).toBeChecked();
- await page.locator('#reporting').click();await expect(page.locator('#reporting')).not.toBeChecked();
 });

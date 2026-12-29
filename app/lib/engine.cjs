@@ -204,10 +204,7 @@ class Engine extends EventEmitter {
           ? connections.filter(c=>Array.isArray(c?.chains)&&c.chains.includes('vpn')).length
           : null;
         this.update({upload,download,vpnFlows});
-        this.pollErrors=0;
-      } catch {
-        if(this.child===child&&(this.pollErrors=(this.pollErrors||0)+1)===3)this.emit('traffic-failed');
-      }
+      } catch {} // Keep the last good sample on transient controller errors.
     })();
     try { await this.reading; } finally { this.reading=null; }
   }
