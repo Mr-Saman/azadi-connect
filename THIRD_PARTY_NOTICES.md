@@ -32,3 +32,9 @@ The v0.1.0 release also provides `Wintun-LICENSE.txt` beside the installer as ac
 
 - [Kashi](https://github.com/Sepantapouya/Kashi/tree/97432964) design tokens and Alert CSS component (MIT) and variable font (SIL OFL 1.1). See licenses/Kashi-MIT.txt, licenses/Kashi-OFL.txt and licenses/Kashi-font-NOTICES.txt.
 - [flag-icons 7.10.0](https://github.com/lipis/flag-icons), local 4×3 country SVGs, MIT. See licenses/flag-icons-LICENSE.txt.
+
+## Website geography
+
+The globe uses public-domain Natural Earth 1:110m land data, distributed as
+[world-atlas 2.0.2](https://github.com/topojson/world-atlas) in TopoJSON format.
+The website loads the bundled Inter and Kashi fonts under the notices in licenses/.

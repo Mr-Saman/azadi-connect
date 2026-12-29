@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04122c">
+<title>آزادی کانکت | Azadi Connect</title>
+<meta name="description" content="دانلود آزادی کانکت، کلاینت متن‌باز VPN برای ویندوز و اندروید با امکان انتخاب برنامه‌ها.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="site.css">
+<script defer src="globe.js"></script><script defer src="site.js"></script>
+</head>
+<body>
+<div class="loader" aria-hidden="true"><img src="mark.svg" alt=""><b>AZADI CONNECT</b></div>
+<header>
+ <a href="#" class="brand" dir="ltr"><img width="50" src="icon.svg" alt="">Azadi <span>Connect</span></a>
+ <nav><a href="#features" data-en="Features">امکانات</a><a href="#download" data-en="Downloads">دانلود</a><a href="#faq" data-en="FAQ">پرسش‌ها</a></nav>
+ <div class="tools"><button id="language">EN</button><a class="git" href="https://github.com/Mr-Saman/azadi-connect"><svg width="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12c0 5.3 3.4 9.8 8.2 11.4.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.9 2.8 1.4 3.5 1 .1-.8.4-1.4.8-1.7-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.3-3.2-.1-.3-.6-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.6.2 2.9.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.7-2.8 5.7-5.5 6 .5.4.8 1.1.8 2.2v3.4c0 .3.2.7.8.6A12 12 0 0 0 12 0Z"/></svg>GitHub</a></div>
+</header>
+<main>
+<section class="hero">
+ <div class="intro">
+  <small class="badge" dir="ltr"><i></i> OPEN SOURCE &nbsp; / &nbsp; GPL 3.0+</small>
+  <h1><span data-en="Your apps.">اتصال تو،</span><br><em data-en="Your rules.">انتخاب تو.</em></h1>
+  <p data-en="Choose which apps use your VPN. Connect a single browser, a few apps, or your whole device with your own profile.">با آزادی کانکت انتخاب کن کدام برنامه‌ها از VPN عبور کنند. فقط مرورگر، چند برنامه یا کل دستگاه را با پروفایل خودت وصل کن.</p>
+  <div class="buttons">
+   <a class="cta win" href="https://github.com/Mr-Saman/azadi-connect/releases/latest"><svg viewBox="0 0 24 24" width="21" fill="currentColor"><path d="M1 4l9-1.3V11H1zm11-1.6L23 1v10H12zM1 13h9v8.3L1 20zm11 0h11v10l-11-1.5z"/></svg><span data-en="Get for Windows">دانلود برای ویندوز</span></a>
+   <a class="outline" href="#android"><svg viewBox="0 0 24 24" fill="currentColor" width="23"><path d="m6 7-2-4 1-.6 2.4 4.1a12 12 0 0 1 9.2 0L19 2.4l1 .6-2 4c3 2 5 5.5 5 9H1c0-3.5 2-7 5-9Zm1 3a1.2 1.2 0 1 0 .1 0zm10 0a1.2 1.2 0 1 0 .1 0Z" fill-rule="evenodd"/></svg><span data-en="Android">اندروید</span></a>
+  </div>
+  <small class="meta" dir="ltr">Windows 10 / 11 · x64 <b id="version"></b></small>
+ </div>
+ <div class="visual" dir="ltr"><canvas id="earth" aria-label="Interactive globe"></canvas>
+  <span class="coord">35°41′ N &nbsp; 51°25′ E</span><span class="route">IR &nbsp; / &nbsp; 01</span>
+ </div>
+</section>
+<section class="details" id="features">
+ <div><small dir="ltr">01 &nbsp; / &nbsp; AZADI CONNECT</small>
+ <h2 data-en="One profile, different routes">یک پروفایل، چند مسیر</h2>
+ <article><b data-en="Per-app routing">انتخاب برنامه</b><p data-en="Route your browser through the tunnel and leave your other apps on their usual connection.">مرورگر را به تونل بسپار و بقیهٔ برنامه‌ها را روی اتصال معمولی نگه دار.</p></article>
+ <article><b data-en="Your own profiles">پروفایل‌های شخصی</b><p data-en="Import WireGuard, OpenVPN and supported share links. Profiles are encrypted on your device.">فایل WireGuard،‏ OpenVPN یا لینک سازگار را وارد کن. پروفایل‌ها روی دستگاهت رمزگذاری می‌شوند.</p></article>
+ <article><b data-en="Usage and timers">مصرف و زمان‌بندی</b><p data-en="Track traffic on Windows and set a timer to disconnect.">مصرف اینترنت را در ویندوز ببین و زمان قطع اتصال را مشخص کن.</p></article></div>
+ <img src="desktop.png" loading="lazy" alt="Azadi Connect · Windows" id="screen">
+</section>
+<section id="download"><small dir="ltr">02 &nbsp; / &nbsp; DOWNLOADS</small><h2 data-en="Get Azadi Connect">دریافت آزادی کانکت</h2>
+<div class="platforms">
+ <article><h3>Windows</h3><p data-en="Windows 10 and 11 · 64-bit. The preview installer is unsigned. Check the SHA-256 checksum on GitHub before installation.">ویندوز ۱۰ و ۱۱، نسخهٔ ۶۴ بیتی. نصب‌کنندهٔ آزمایشی امضای دیجیتال ندارد. پیش از نصب، SHA-256 را با مقدار گیت‌هاب مقایسه کن.</p>
+ <a class="cta win" href="https://github.com/Mr-Saman/azadi-connect/releases/latest"><span data-en="Latest Windows release">آخرین نسخهٔ ویندوز</span> ↓</a></article>
+ <article id="android"><h3>Android</h3><p data-en="Android 8+ · arm64 and x86_64. Only an official release APK will be linked here.">اندروید ۸ به بالا، برای arm64 و x86_64. لینک دانلود مستقیم پس از انتشار APK رسمی اینجا قرار می‌گیرد.</p>
+ <a class="outline" id="apk" href="https://github.com/Mr-Saman/azadi-connect/releases"><span data-en="Check Android releases">بررسی انتشار اندروید</span> ↗</a></article>
+</div></section>
+<section id="faq"><small dir="ltr">03 &nbsp; / &nbsp; FAQ</small><h2 data-en="Frequently asked questions">پرسش‌های متداول</h2>
+<details><summary data-en="Does it include a VPN account?">آیا برنامه سرور رایگان دارد؟</summary><p data-en="No. Azadi Connect is a client. Import a profile from a provider you trust.">خیر. آزادی کانکت یک کلاینت است. برای اتصال باید پروفایل خودت را از یک ارائه‌دهندهٔ مطمئن وارد کنی.</p></details>
+<details><summary data-en="How do I update?">چطور برنامه را به‌روز کنم؟</summary><p data-en="Find the latest version and its checksums in GitHub Releases. New builds also include an Update center.">نسخهٔ جدید و فایل بررسی صحت آن در GitHub Releases قرار دارند. در ساخت‌های جدید می‌توانی از مرکز به‌روزرسانی هم استفاده کنی.</p></details>
+<details><summary data-en="Where can I report a bug?">مشکل را کجا گزارش کنم؟</summary><p data-en="Use GitHub Issues. Remove credentials, private keys and server addresses before sharing logs.">در بخش Issues گیت‌هاب. پیش از ارسال گزارش، رمزها، کلیدهای خصوصی و آدرس سرور را پاک کن.</p><a href="https://github.com/Mr-Saman/azadi-connect/issues">GitHub Issues ↗</a></details>
+</section>
+</main>
+<footer><span dir="ltr">Azadi Connect · GPL-3.0+</span><span>برای ایران <i>♥</i></span><a href="https://github.com/Mr-Saman/azadi-connect/releases">Releases ↗</a></footer>
+</body></html>

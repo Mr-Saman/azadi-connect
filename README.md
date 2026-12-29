@@ -18,6 +18,8 @@
 
 **Android preview** · [Build guide and device requirements](android/README.md) · [Android CI](https://github.com/Mr-Saman/azadi-connect/actions/workflows/android.yml)
 
+[Site setup](docs/SITE.md) · [Update center](docs/screenshots/update-center.png)
+
 نسخهٔ آزمایشی اندروید برای دستگاه‌های ۶۴ بیتی با اندروید ۸ به بالا در دست توسعه است.
 
 
@@ -66,7 +68,7 @@ The country and public exit IP come from a TLS request to Cloudflare through the
 
 [Preview the animated startup screen](docs/screenshots/startup-fa.png)
 
-Open **Settings → Update center**. The installed Windows app checks GitHub for a stable release at launch. Choose **Open app** or press Escape to skip the animation. After 4.8 seconds the dashboard opens automatically even if the check is still running. A dot beside Settings marks an available update. Network lock recovery takes priority over the intro. Choose **Download update**, wait for verification, then **Install and restart**. Disconnect and use **Restore direct Internet** first if the persistent network lock is armed. Windows may request administrator approval.
+Open **Update center**. The installed Windows app checks GitHub for a stable release at launch. Choose **Open app** or press Escape to skip the animation. After 4.8 seconds the dashboard opens automatically even if the check is still running. A dot beside Update center marks an available update. Network lock recovery takes priority over the intro. Choose **Download update**, wait for verification, then **Install and restart**. Disconnect and use **Restore direct Internet** first if the persistent network lock is armed. Windows may request administrator approval.
 
 The app downloads the official full installer itself; you do not need to open GitHub or download it manually. This is **not a delta update or a silent background install**. It uses GitHub's latest stable release API and the release's `SHA256SUMS.txt`. The version, repository URL, exact asset name, size and SHA-256 must match; the file is checked again before launch. Failed downloads never become installable. Checksums protect integrity; they are not a substitute for publisher code signing. The preview remains unsigned.
 
@@ -285,7 +287,7 @@ The initial implementation is developed in separate commits for the protocol cor
 
 ### 🔄 آپدیت مستقیم از داخل برنامه
 
-در **تنظیمات ← مرکز به‌روزرسانی** نسخهٔ جدید را بررسی و دریافت کن. نسخهٔ نصب‌شدهٔ ویندوز هنگام شروع به‌صورت خودکار آخرین نسخهٔ پایدار را بررسی می‌کند. با «ورود به برنامه» یا کلید Escape از انیمیشن رد شو. حتی اگر اینترنت کند باشد بعد از ۴٫۸ ثانیه داشبورد باز می‌شود و بررسی در پس‌زمینه ادامه می‌یابد. نقطهٔ کنار تنظیمات نشان می‌دهد نسخهٔ جدید موجود است. اگر قفل شبکه فعال یا وضعیتش نامشخص باشد، مستقیماً به صفحهٔ بازیابی دسترسی داری. پس از تأیید فایل، **نصب و راه‌اندازی مجدد** را بزن. نیازی به بازکردن صفحهٔ گیت‌هاب و دانلود دستی نیست؛ برنامه نصب‌کنندهٔ کامل رسمی را دریافت می‌کند. نصب بی‌صدا یا تفاضلی نیست و تأیید ویندوز ممکن است لازم باشد.
+در **مرکز به‌روزرسانی** نسخهٔ جدید را بررسی و دریافت کن. نسخهٔ نصب‌شدهٔ ویندوز هنگام شروع به‌صورت خودکار آخرین نسخهٔ پایدار را بررسی می‌کند. با «ورود به برنامه» یا کلید Escape از انیمیشن رد شو. حتی اگر اینترنت کند باشد بعد از ۴٫۸ ثانیه داشبورد باز می‌شود و بررسی در پس‌زمینه ادامه می‌یابد. نقطهٔ کنار مرکز به‌روزرسانی نشان می‌دهد نسخهٔ جدید موجود است. اگر قفل شبکه فعال یا وضعیتش نامشخص باشد، مستقیماً به صفحهٔ بازیابی دسترسی داری. پس از تأیید فایل، **نصب و راه‌اندازی مجدد** را بزن. نیازی به بازکردن صفحهٔ گیت‌هاب و دانلود دستی نیست؛ برنامه نصب‌کنندهٔ کامل رسمی را دریافت می‌کند. نصب بی‌صدا یا تفاضلی نیست و تأیید ویندوز ممکن است لازم باشد.
 
 قبل از نصب، اتصال را قطع و قفل شبکه را با **بازیابی اینترنت مستقیم** آزاد کن. checksum و اندازهٔ فایل کنترل می‌شوند و پیش از اجرا دوباره هش بررسی می‌شود. نسخهٔ Preview هنوز امضای تجاری ندارد؛ checksum جای امضای ناشر را نمی‌گیرد. خطای شبکه، محدودیت GitHub یا ناقص‌بودن فایل‌های Release باعث توقف آپدیت می‌شود. این امکانات با انتشار بیلد جدید در دسترس قرار می‌گیرند؛ فایل نصب قدیمی ۰٫۴٫۱ آن‌ها را ندارد.
 
