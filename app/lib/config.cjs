@@ -2,6 +2,7 @@
 const path = require('node:path');
 const { isIP } = require('node:net');
 const { AppError } = require('./errors.cjs');
+const {unixPath}=require('./unix.cjs');
 const {siteRules}=require('./sites.cjs');
 const iran=require('../data/iran.json');
 function normalizeApp(value) {
@@ -11,7 +12,8 @@ function normalizeApp(value) {
 function buildConfig(profile, options, controller) {
   if (!profile?.endpoint?.type) throw new AppError('invalidProfile');
   if (!['apps','system','sites'].includes(options.mode)) throw new AppError('invalidMode');
-  const apps = [...new Set((options.apps || []).map(normalizeApp))];
+  const unix=['linux','darwin'].includes(options.platform);
+  const apps = [...new Set((options.apps || []).map(unix?unixPath:normalizeApp))];
   if (options.mode === 'apps' && !apps.length) throw new AppError('selectApps');
   const endpoint = structuredClone(profile.endpoint); endpoint.tag = 'vpn';
   // The core forbids detour together with a fixed listen_port; retain that
@@ -34,7 +36,8 @@ function buildConfig(profile, options, controller) {
     // sing-box's process_path map compares case-sensitively even on Windows.
     // RE2 quotes every literal path character, with both ends anchored.
     const literal=apps[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    rules.push({process_path_regex:['(?i)^'+literal+'$'],action:'route',outbound:'vpn'});
+    if(unix)rules.push({process_path:apps,action:'route',outbound:'vpn'});
+    else rules.push({process_path_regex:['(?i)^'+literal+'$'],action:'route',outbound:'vpn'});
   } else if (options.mode === 'apps') rules.push({ process_path: apps, action: 'route', outbound: 'vpn' });
   // Without a physical IPv6 default route, fail unselected TUN IPv6 quickly
   // so clients can use IPv4. Selected IPv6 stays inside the VPN over UDP4.
@@ -67,6 +70,11 @@ function buildConfig(profile, options, controller) {
     experimental: { clash_api: { external_controller: `127.0.0.1:${controller.port}`, secret: controller.secret,
       access_control_allow_origin: ['http://azadi.invalid'], access_control_allow_private_network: false } }
   };
+  if(unix){
+    if(options.platform==='darwin')delete config.inbounds[0].interface_name;
+    else config.inbounds[0].interface_name='azadi0';
+    if(options.killSwitch)throw new AppError('invalidMode');
+  }
   if(controller.exit){
     const {port,password}=controller.exit;
     config.inbounds.push({type:'http',tag:'exit-probe',listen:'127.0.0.1',listen_port:port,users:[{username:'azadi',password}]});

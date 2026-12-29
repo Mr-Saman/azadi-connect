@@ -4,6 +4,10 @@ const {win32}=require('node:path');
 const {AppError}=require('./errors.cjs');
 function application(value){
   if(typeof value!=='string')return null;
+  if(value.startsWith('/')){
+    const name=value.replace(/ \([^/()]*\)$/,'').split('/').pop();
+    return name&&!['.','..','__proto__','constructor','prototype'].includes(name)&&name.length<=255&&!/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(name)?name:null;
+  }
   // sing-box may suffix processPath with " (DOMAIN\username)".
   const exe=value.match(/^(.+?\.exe)(?: \([^)]*\))?$/i)?.[1];
   if(!exe)return null;
@@ -35,8 +39,8 @@ class Usage {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !counters(d)) throw Error('Invalid usage');
         const day=this.days[date]={download:d.download,upload:d.upload};
         for(const [name,n] of Object.entries(d.apps||{})){
-          if(application(name)!==name||!counters(n))throw Error('Invalid application counter');
-          (day.apps??={})[name]={download:n.download,upload:n.upload};
+          if((application(name)!==name&&application('/'+name)!==name)||!counters(n))throw Error('Invalid application counter');
+          (day.apps??=Object.create(null))[name]={download:n.download,upload:n.upload};
         }
       }
       this.prune(this.now());
@@ -82,7 +86,7 @@ class Usage {
         const delta=Math.min(remaining[field],Math.max(0,c[field]-before[field]));
         if(!delta)continue;
         remaining[field]-=delta;
-        const row=((total.apps??={})[name]??=empty());
+        const row=((total.apps??=Object.create(null))[name]??=empty());
         row[field]+=delta;
       }
     }
