@@ -1,4 +1,5 @@
 package org.azadi.connect
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,13 +40,24 @@ class UiRuntimeTest {
         compose.onNodeWithText("Connect").performClick()
         compose.onNodeWithText("Connect on your terms.").assertIsDisplayed()
         capture("english-light")
-        app.vault.update { it.copy(apps = it.apps + "org.azadi.example.missing") }
+        val missing = "org.azadi.example.missing"
+        app.vault.update { it.copy(apps = setOf(missing)) }
+        compose.waitForIdle()
         compose.onNodeWithText("Apps", useUnmergedTree = false).performClick()
         compose.onNodeWithText("Every app. Your choice.").assertIsDisplayed()
-        compose.waitUntil(15000) { compose.onAllNodesWithText("Remove selection").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("org.azadi.example.missing").assertIsDisplayed()
-        compose.onNodeWithText("Remove selection").performClick()
-        compose.waitUntil(15000) { "org.azadi.example.missing" !in app.vault.data.value.apps }
+        compose.onNodeWithText("Selected · 1").assertIsDisplayed()
+        // PackageManager works off the main thread. A LazyColumn may not
+        // compose an off-screen selection until we scroll to its stable key.
+        val loading = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+        compose.waitUntil(30000) { compose.onAllNodes(loading).fetchSemanticsNodes().isEmpty() }
+        val list = compose.onNode(hasScrollToIndexAction())
+        list.performScrollToKey("missing-$missing")
+        compose.onNodeWithText(missing).assertIsDisplayed()
+        compose.onNodeWithText("Remove selection").performScrollTo().assertIsDisplayed().performClick()
+        compose.waitUntil(15000) { missing !in app.vault.data.value.apps }
+        list.performScrollToIndex(0)
+        compose.onNodeWithText("Selected · 0").assertIsDisplayed()
+        compose.onNodeWithText(missing).assertDoesNotExist()
         capture("applications-light")
     }
 }
