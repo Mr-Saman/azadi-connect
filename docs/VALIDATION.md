@@ -1,5 +1,14 @@
 # Validation · اعتبارسنجی
 
+## 1.4.0
+
+- Desktop passed 78 unit tests and 30 bilingual UI checks. [Windows](https://github.com/Mr-Saman/azadi-connect/actions/runs/52547553340) exercised the installer, repair, system filters and routing. The landing page was checked in both languages at 320, 390, 768, 820 and 1440 pixels.
+- [Android](https://github.com/Mr-Saman/azadi-connect/actions/runs/52547553172) passed all four Android 15 emulator tests on the second attempt after an emulator package installation error on the first attempt. Local debug and release builds each passed 23 JVM tests. The widget and Quick Settings tile still need launcher, lock screen and consent-flow testing on physical phones.
+- [macOS and Linux](https://github.com/Mr-Saman/azadi-connect/actions/runs/52547553196) packaged both Mac architectures and the Linux x64 build. They verified native startup, shutdown and an isolated TUN. macOS additionally checked the ad hoc app signature and DMG integrity. Gatekeeper, interactive admin prompts and real-provider routing still require testing on physical Macs.
+- On Linux, run `node scripts/unix-assets.mjs`, then `node scripts/smart-smoke.cjs`. Two loopback HTTP proxy fixtures return different HTTPS response times. The faster route is selected. Stopping that fixture tests failover after two failed checks. All test traffic stays local. Neither connection quality on a public provider nor recovery after a core crash is inferred from this result.
+
+## Earlier checks
+
 Checks for **1.3.0**. Engine: **sing-box 1.14.3**.
 
 ## Previous development build
