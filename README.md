@@ -16,6 +16,11 @@
 
 ## English
 
+**Android preview** · [Build guide and device requirements](android/README.md) · [Android CI](https://github.com/Mr-Saman/azadi-connect/actions/workflows/android.yml)
+
+نسخهٔ آزمایشی اندروید برای دستگاه‌های ۶۴ بیتی با اندروید ۸ به بالا در دست توسعه است.
+
+
 > [1.3.0 build notes](docs/releases/v1.3.0.md) · Screenshots below show sample data. [Connected view](docs/screenshots/connected-fa.png) · [Light theme](docs/screenshots/connected-light-fa.png)
 
 ![Azadi Connect English interface](docs/screenshots/english-dark.png)
