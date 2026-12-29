@@ -253,7 +253,15 @@ window.messages={
     "unknownExit": "کشور خروجی نامشخص",
     "installerLaunch": "اجرای نصب‌کننده انجام نشد. مجوز اجرا را بررسی کن و دوباره تلاش کن.",
     "minimumVersion": "حداقل نسخهٔ لازم",
-    "updateRequired": "برای اتصال جدید، برنامه را به‌روز کن."
+    "updateRequired": "برای اتصال جدید، برنامه را به‌روز کن.",
+    "authorizationFailed": "راه‌اندازی تونل انجام نشد. مجوز مدیر و جزئیات خطا را بررسی کن.",
+    "unixTitle": "نسخهٔ آزمایشی مک و لینوکس",
+    "unixNote": "هنگام اتصال فقط اجرای هستهٔ شبکه نیاز به مجوز مدیر دارد. این نسخه قفل دائمی شبکه و نصب خودکار به‌روزرسانی ندارد. اگر تونل قطع شود، ترافیک می‌تواند مستقیم ادامه یابد.",
+    "unix_vaultSub": "رمزگذاری محلی با مخزن امن سیستم‌عامل.",
+    "unix_vaultLocked": "برای دسترسی به داده‌ها مخزن امن سیستم را باز کن.",
+    "unix_encryptionUnavailable": "مخزن امن سیستم در دسترس نیست. Keychain یا Secret Service و KWallet را بررسی کن.",
+    "unix_dnsNotice": "در حالت برنامه‌ها، DNS سیستم مستقیم می‌ماند. پردازه‌های کمکی ممکن است به انتخاب جداگانه نیاز داشته باشند.",
+    "unix_invalidApp": "یک برنامه یا فایل اجرایی معتبر را انتخاب کن."
   },
   "en": {
     "updateNote": "Direct download from GitHub with verification before installation.",
@@ -508,6 +516,14 @@ window.messages={
     "unknownExit": "Exit country unavailable",
     "installerLaunch": "Installer launch failed. Check execution permissions and retry.",
     "minimumVersion": "Minimum version",
-    "updateRequired": "Update required for new connections."
+    "updateRequired": "Update required for new connections.",
+    "authorizationFailed": "The tunnel could not start. Check administrator authorization and the error details.",
+    "unixTitle": "macOS and Linux preview",
+    "unixNote": "Connecting requests administrator authorization for the network helper. This build has no persistent Kill Switch or automatic installer. Traffic may resume directly if the tunnel stops.",
+    "unix_vaultSub": "Local encryption using the system key store.",
+    "unix_vaultLocked": "Unlock the system key store to access local data.",
+    "unix_encryptionUnavailable": "Secure storage unavailable. Check Keychain, Secret Service or KWallet.",
+    "unix_dnsNotice": "System DNS stays direct in application modes. Helper executables may need separate rules.",
+    "unix_invalidApp": "Select a valid application or executable file."
   }
 };

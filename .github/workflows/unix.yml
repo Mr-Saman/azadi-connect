@@ -1,0 +1,72 @@
+name: macOS and Linux preview builds
+on:
+  push:
+    branches: [feature/macos-linux]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  packages:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: macos-15-intel, os: macOS, arch: x64}
+          - {runner: macos-15, os: macOS, arch: arm64}
+          - {runner: ubuntu-24.04, os: Linux, arch: x64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Confirm native architecture and test desktop logic
+        run: |
+          node -e "require('node:assert').equal(process.arch,'${{ matrix.arch }}')"
+          npm ci --ignore-scripts
+          npm test
+      - name: Build native helper and verify upstream archive
+        run: node scripts/unix-assets.mjs
+      - name: Test core startup, service routing and native shutdown
+        env:
+          AZADI_TEST_CORE: ${{ github.workspace }}/resources/unix/sing-box
+        run: |
+          node scripts/unix-smoke.cjs
+          node scripts/startup-smoke.cjs
+          node scripts/site-routing-smoke.cjs
+      - name: Build macOS application and disk image
+        if: runner.os == 'macOS'
+        run: |
+          npx electron-builder --config build/unix.cjs --mac dmg --${{ matrix.arch }} --publish never
+          app=$(find dist-unix -maxdepth 2 -name 'Azadi Connect.app' -print -quit)
+          codesign --verify --deep --strict --verbose=2 "$app"
+          hdiutil verify dist-unix/*.dmg
+          echo "AZADI_CORE_DIR=$PWD/$app/Contents/Resources/core" >> "$GITHUB_ENV"
+      - name: Build and inspect Linux Debian package
+        if: runner.os == 'Linux'
+        run: |
+          npx electron-builder --config build/unix.cjs --linux deb --x64 --publish never
+          dpkg-deb --info dist-unix/*.deb
+          dpkg-deb --extract dist-unix/*.deb "$RUNNER_TEMP/installed"
+          core=$(find "$RUNNER_TEMP/installed/opt" -path '*/resources/core' -type d -print -quit)
+          test -x "$core/sing-box"
+          echo "AZADI_CORE_DIR=$core" >> "$GITHUB_ENV"
+      - name: Test packaged core on isolated TUN without changing default route
+        run: node scripts/unix-smoke.cjs --tun
+      - name: Collect artifacts and checksums
+        run: |
+          mkdir -p packages
+          find dist-unix -maxdepth 1 \( -name '*.deb' -o -name '*.dmg' \) -exec cp {} packages/ \;
+          cd packages
+          shasum -a 256 Azadi-* | tee SHA256SUMS.txt
+          test -s SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Azadi-Connect-${{ matrix.os }}-${{ matrix.arch }}
+          path: packages/*
+          compression-level: 0
+          if-no-files-found: error

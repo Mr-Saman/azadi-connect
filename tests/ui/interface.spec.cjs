@@ -441,3 +441,16 @@ test('update center displays live transfer details and clears stale estimates',a
  await expect(page.locator('#transfer-time')).toHaveText('—');
  await expect(page.locator('#update-action')).toBeEnabled();
 });
+test('Unix preview shows key store, case-sensitive executables and no Windows-only controls',async({page})=>{
+ for(const [platform,backend] of [['darwin','Keychain'],['linux','Keyring']]){
+  await page.evaluate(platform=>window.pushState({platform,mode:'single',singleApp:'/Applications/Example.app/Contents/MacOS/Example'}),platform);
+  await page.locator('[data-page=dashboard]').click();
+  await expect(page.locator('#quick-app-list')).toHaveText('Example');
+  await page.locator('[data-page=settings]').click();
+  await expect(page.locator('#vault-state')).toHaveText(backend);
+  await expect(page.locator('#unix-note')).toBeVisible();
+  for(const id of ['kill-switch','open-shortcuts','update-action'])await expect(page.locator('#'+id)).toBeHidden();
+  await page.locator('[data-page=apps]').click();
+  await expect(page.locator('#running-apps')).toBeHidden();
+ }
+});

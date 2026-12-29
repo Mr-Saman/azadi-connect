@@ -6,6 +6,7 @@ const path = require('node:path');
 const net = require('node:net');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const {authorization}=require('./unix.cjs');
 const { buildConfig } = require('./config.cjs');
 const { AppError } = require('./errors.cjs');
 const { lockDirectory } = require('./vault.cjs');
@@ -37,6 +38,7 @@ class Engine extends EventEmitter {
     super(); this.spawn=services.spawn||spawn; this.request=services.fetch||fetch; this.pause=services.pause||pause; this.networkLock=services.networkLock;
     this.inspectNetwork=services.inspectNetwork||inspectNetwork;
     this.canRetry=services.canRetry||(()=>true);
+    this.unix=services.unix;
     this.lookupExit=services.lookupExit;
     this.healthTargets=services.healthTargets||HEALTH_TARGETS;
     this.coreDirectory = coreDirectory; this.runtimeDirectory = runtimeDirectory;
@@ -54,8 +56,8 @@ class Engine extends EventEmitter {
     const executable = path.join(this.coreDirectory, process.platform === 'win32' ? 'sing-box.exe' : 'sing-box');
     let meta, bytes; try { meta = JSON.parse(await fs.readFile(path.join(this.coreDirectory,'integrity.json'),'utf8')); bytes = await fs.readFile(executable); } catch { throw new AppError('coreMissing'); }
     if (crypto.createHash('sha256').update(bytes).digest('hex') !== meta.sha256) throw new AppError('coreIntegrity');
-    if(process.platform==='win32') {
-      this.guardian = path.join(this.coreDirectory,'guardian.exe');
+    if(process.platform==='win32'||this.unix) {
+      this.guardian = path.join(this.coreDirectory,this.unix?'azadi-guardian':'guardian.exe');
       const guardianBytes=await fs.readFile(this.guardian).catch(()=>{throw new AppError('coreMissing');});
       if(!meta.guardianSha256 || crypto.createHash('sha256').update(guardianBytes).digest('hex')!==meta.guardianSha256)throw new AppError('coreIntegrity');
     }
@@ -118,7 +120,8 @@ class Engine extends EventEmitter {
       this.update({ipv4Compatibility:network.ipv6===false});
       this.configFile=path.join(this.runtimeDirectory,'session-'+crypto.randomBytes(16).toString('hex')+'.json');
       secrets.push(this.controller.secret,this.configFile,os.homedir());
-      stage='configuration';await fs.writeFile(this.configFile,JSON.stringify(config),{mode:0o600,flag:'wx'});
+      const serialized=JSON.stringify(config);
+      stage='configuration';await fs.writeFile(this.configFile,serialized,{mode:0o600,flag:'wx'});
       const check=this.spawn(this.executable,['check','-c',this.configFile],{windowsHide:true,stdio:['ignore','pipe','pipe']});
       check.stdout?.on('data',capture);check.stderr.on('data',capture);
       const exit=await new Promise((resolve,reject)=>{
@@ -134,8 +137,10 @@ class Engine extends EventEmitter {
         await this.networkLock.arm(options);this.emit('network-lock');
       }
       stage='startup';
-      const child=this.child=this.spawn(process.platform==='win32'?this.guardian:this.executable,
-        process.platform==='win32'?[this.executable,this.configFile]:['run','-c',this.configFile],
+      const [program,args]=this.unix?
+        authorization(this.unix,this.guardian,this.executable,this.configFile,crypto.createHash('sha256').update(serialized).digest('hex')):
+        process.platform==='win32'?[this.guardian,[this.executable,this.configFile]]:[this.executable,['run','-c',this.configFile]];
+      const child=this.child=this.spawn(program,args,
         {windowsHide:true,stdio:['pipe','pipe','pipe']});
       let ended=false;
       child.stdout.on('data',capture);child.stderr.on('data',capture);
@@ -152,11 +157,12 @@ class Engine extends EventEmitter {
         }
       });
       let ready=false;
-      for(let i=0;i<60;i++) {
+      for(let i=0;i<(this.unix?360:60);i++) {
         if(ended)break;
         try { await this.api('/version',500);ready=true;break; } catch {}
         await this.pause(250);
       }
+      if(this.unix&&!ready&&ended)throw new AppError('authorizationFailed');
       if(!ready||ended)throw new AppError('coreFailed',ended?'':'controller readiness timed out');
       if(options.killSwitch) {
         stage='network-lock';await this.networkLock.arm(options);this.emit('network-lock');
@@ -186,7 +192,7 @@ class Engine extends EventEmitter {
     } catch(e) {
       const error=e instanceof AppError?e:new AppError('coreFailed',e.code?'system='+e.code:'Engine operation failed');
       const failure=new AppError(error.code,detail(error));
-      failure.retryable=(stage==='startup'||stage==='probe') &&
+      failure.retryable=!this.unix&&(stage==='startup'||stage==='probe') &&
         ['coreFailed','healthFailed'].includes(error.code);
       throw failure;
     }
@@ -220,7 +226,8 @@ class Engine extends EventEmitter {
       // Closing stdin stops the guardian on Windows, which first sends a
       // console CTRL_BREAK to sing-box for orderly adapter/route cleanup.
       const closed=new Promise(resolve=>child.once('close',resolve));
-      if(process.platform==='win32')child.stdin.end('stop');else child.kill('SIGINT');
+      if(this.unix)await fs.rm(this.configFile,{force:true});
+      else if(process.platform==='win32')child.stdin.end('stop');else child.kill('SIGINT');
       await Promise.race([closed,pause(5500)]);
       if(this.child===child){
         child.kill('SIGKILL');
