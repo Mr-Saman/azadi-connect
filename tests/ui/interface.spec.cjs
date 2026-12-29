@@ -48,7 +48,7 @@ test('application picker, mode switching and errors are functional',async({page}
 test('all language keys match and every page remains within the desktop width',async({page})=>{
  expect(await page.evaluate(()=>JSON.stringify(Object.keys(messages.fa).sort())===JSON.stringify(Object.keys(messages.en).sort()))).toBeTruthy();
  await page.setViewportSize({width:980,height:740});
- for(const name of ['dashboard','profiles','apps','usage','settings']){await page.locator(`[data-page=${name}]`).click();expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();}
+ for(const name of ['dashboard','profiles','apps','usage','settings','updates']){await page.locator(`[data-page=${name}]`).click();expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();}
 });
 test('Kill Switch is optional and changing the preference alone does not claim an armed lock',async({page})=>{
  await page.locator('[data-page=settings]').click();
@@ -138,6 +138,9 @@ test('session timer is disabled until connected and update center exposes downlo
  await expect(page.locator('#update-action')).toBeVisible();
  await expect(page.locator('#update-action')).toHaveText('Download update');
  await expect(page.locator('#update-status')).toContainText('0.5.0');
+ await page.evaluate(()=>{window.azadi.update=async action=>{window.requestedUpdate=action;return {ok:true};};});
+ await page.locator('#update-action').click();
+ expect(await page.evaluate(()=>window.requestedUpdate)).toBe('download');
 });
 test('floating errors are dismissible and cannot inject markup',async({page})=>{
  await page.evaluate(()=>toast('<img src=x onerror=alert(1)>',true));

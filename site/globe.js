@@ -103,7 +103,7 @@ function draw(time) {
   });
 }
 function frame(t) {
-  if(!reduce.matches && t-last>=32){
+  if(!reduce.matches && canvas.getBoundingClientRect().bottom>0 && t-last>=32){
     if(previousX===null) angle+=Math.min(t-last,70)*.000085;
     last=t;draw(t);
   }

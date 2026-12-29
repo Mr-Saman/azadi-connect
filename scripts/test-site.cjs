@@ -21,6 +21,11 @@ const path=require('node:path');
    for(const lang of ['fa','en']){
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     await page.screenshot({path:'dist/'+lang+width+'.png'});
+    await page.click('#android-preview');
+    assert.ok(await page.locator('#phone').isVisible());
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    await page.click('#windows-preview');
+    await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
     await page.click('#language');
    }
    assert.equal(await page.locator('.win').first().getAttribute('href'),width===320?'https://github.com/Mr-Saman/azadi-connect/releases/latest':base+files[0]);

@@ -1,6 +1,8 @@
 # Azadi Connect for Android · آزادی کانکت
 
-A native Kotlin / Jetpack Compose companion to the Windows app, with the same mint/violet palette, local Vazir/Inter fonts, English/LTR and Persian/RTL, and light/dark themes.
+A native Kotlin / Jetpack Compose companion to the Windows app, with a navy and turquoise palette, local Vazir/Inter fonts, English/LTR and Persian/RTL, and light/dark themes.
+
+<img src="../docs/screenshots/android/persian-dark.png" alt="Persian dashboard" width="220"> <img src="../docs/screenshots/android/updates.png" alt="Update center" width="220"> <img src="../docs/screenshots/android/applications-light.png" alt="Android app selection" width="220">
 
 ## Capabilities
 
@@ -11,7 +13,7 @@ A native Kotlin / Jetpack Compose companion to the Windows app, with the same mi
 - A foreground notification with Disconnect, safe stop/revoke cleanup and network-interface monitoring.
 - Session timers: 15/30/60/120 minutes, cancellation and elapsed-time countdown.
 - Dismissible Snackbar messages and persistent, redacted diagnostics.
-- An update center that checks the release URL, size, SHA-256, package identity, newer version code **and the installed signing certificate**. Android owns final installation consent.
+- A separate Updates tab with direct download, progress, speed and estimated remaining time. It checks the release URL, size, SHA-256, package identity, newer version code **and the installed signing certificate**. Android owns final installation consent.
 - A link to Android's **Always-on VPN / Block connections without VPN** controls. A UI toggle cannot silently enable Android's system lock.
 
 ## Install and use

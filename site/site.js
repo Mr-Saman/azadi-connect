@@ -4,6 +4,7 @@ for(const el of document.querySelectorAll('[data-en]')) el.dataset.fa=el.textCon
 language.onclick=()=>{
   const english=root.lang==='fa';
   root.lang=english?'en':'fa';
+  document.querySelector('#phone').src=english?'english-dark.png':'persian-dark.png';
   root.dir=english?'ltr':'rtl';
   language.textContent=english?'فا':'EN';
   document.querySelector('#screen').src=english?'desktop-en.png':'desktop.png';
@@ -32,3 +33,11 @@ async function latest(){
   }
 }
 latest().catch(()=>{}); // The static links still open GitHub Releases offline from the API.
+const desktop=document.querySelector('#windows-preview');
+const android=document.querySelector('#android-preview');
+for(const button of [desktop,android])button.onclick=()=>{
+  desktop.setAttribute('aria-pressed',String(button===desktop));
+  android.setAttribute('aria-pressed',String(button===android));
+  document.querySelector('#phones').hidden=button!==android;
+  document.querySelector('#screen').hidden=button!==desktop;
+};

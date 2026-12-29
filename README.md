@@ -18,7 +18,7 @@
 
 **Android preview** · [Build guide and device requirements](android/README.md) · [Android CI](https://github.com/Mr-Saman/azadi-connect/actions/workflows/android.yml)
 
-[Site setup](docs/SITE.md) · [Update center](docs/screenshots/update-center.png)
+[Website · دانلود](https://mr-saman.github.io/azadi-connect/) · [Site setup](docs/SITE.md) · [Update center](docs/screenshots/update-center.png)
 
 نسخهٔ آزمایشی اندروید برای دستگاه‌های ۶۴ بیتی با اندروید ۸ به بالا در دست توسعه است.
 

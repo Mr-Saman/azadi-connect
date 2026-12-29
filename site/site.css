@@ -71,3 +71,7 @@ footer i{color:#ff4054}
  .platforms article{padding:22px}footer{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.loader{display:none}*{transition:none!important}}
+.platform-picker{display:flex;justify-content:center;gap:8px;margin-bottom:20px}
+.platform-picker [aria-pressed=true]{color:var(--a);border-color:#29e6d090;background:#29e6d019}
+#phones:not([hidden]){display:flex;justify-content:center;gap:5%}
+#phones img{width:37%;max-width:224px}

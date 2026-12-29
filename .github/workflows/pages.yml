@@ -2,7 +2,7 @@ name: Publish Azadi Connect site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'scripts/site.sh', 'docs/screenshots/**', 'ui/assets/**', 'licenses/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'scripts/site.sh', 'docs/screenshots/**', 'docs/branding/**', 'ui/assets/**', 'licenses/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
