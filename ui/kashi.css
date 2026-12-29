@@ -98,3 +98,19 @@ html[dir=rtl] #orbital .scenery{mask-image:linear-gradient(to right,black 64%,tr
 .toast.k-alert,#retry-message.k-alert{--k-alert-bg:var(--panel);box-shadow:var(--k-shadow-lg);z-index:4}
 .k-alert__close{width:32px;height:32px;border-radius:var(--k-radius-control)}
 .k-alert__close:hover{background:var(--k-bg-hover)}
+
+.release-panel{padding:0;overflow:hidden}
+.release-cover{display:flex;align-items:center;gap:22px;padding:32px;color:#fff9ef;background:linear-gradient(100deg,#051642 5%,#04264ae8 55%,#00545caa),url(assets/tile.svg),#042144}
+.release-cover small{letter-spacing:.16em;color:#57eddc;font:700 11px Inter}
+.release-cover h2{color:inherit;margin:8px 0;font-size:clamp(20px,2.1vw,30px)}
+.transfer{padding:clamp(18px,3vw,36px)}
+.transfer-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.transfer-line small{color:var(--muted)}
+.transfer-line b{display:block;font:650 17px Inter;margin-top:8px}
+#transfer-bar{appearance:none;width:100%;height:10px;margin:14px 0 24px}
+#transfer-bar::-webkit-progress-bar{background:var(--line);border-radius:8px}
+#transfer-bar::-webkit-progress-value{background:linear-gradient(90deg,#008f98,#15ddbd);border-radius:8px;transition:width .25s}
+#update-note{margin:28px 0 14px}
+#update-action{min-width:190px}
+@media(max-height:740px){.nav-item{min-height:36px;padding-block:6px}.release-cover{padding:18px}}
+.release-cover #update-status{font-size:clamp(20px,2.1vw,30px);color:#fff9ef}

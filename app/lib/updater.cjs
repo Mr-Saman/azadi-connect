@@ -77,10 +77,10 @@ class Updater{
  if(this.release)await this.policy(release);
  if(this.state.required&&(!this.release||newer(this.state.minimum,this.release.version)))throw new AppError('updateInvalid');
  if(sameInstaller){this.update({status:'ready'});return;}
- this.update({status:this.release?'available':'current',version:this.release?.version,progress:0});return;
+ this.update({status:this.release?'available':'current',version:this.release?.version,total:this.release?.asset.size,received:0,progress:0});return;
  }
  if(action!=='download'||!this.release)throw new AppError('updateInvalid');
- this.update({status:'downloading',error:null,progress:0});const {asset,sums}=this.release;
+ this.update({status:'downloading',error:null,progress:0,received:0,rate:0,eta:null});const {asset,sums}=this.release;
  const sumResponse=await this.response(sums.browser_download_url),sumText=await sumResponse.text();
  if(Buffer.byteLength(sumText)>65536)throw new AppError('updateInvalid');
  const expected=checksum(sumText,asset.name);
@@ -90,7 +90,21 @@ class Updater{
  try{
  const response=await this.response(asset.browser_download_url),hash=crypto.createHash('sha256');
  const handle=await fs.open(temporary,'wx',0o600);let size=0;
- try{for await(const chunk of response.body){size+=chunk.length;if(size>asset.size)throw new AppError('updateInvalid');hash.update(chunk);await handle.writeFile(chunk);const progress=Math.floor(size/asset.size*100);if(progress!==this.state.progress)this.update({progress});}}finally{await handle.close();}
+ const started=performance.now();
+ let last=started;
+ try{
+  for await(const chunk of response.body){
+   size+=chunk.length;
+   if(size>asset.size)throw new AppError('updateInvalid');
+   hash.update(chunk);
+   await handle.writeFile(chunk);
+   const now=performance.now();
+   if(now-last<250&&size<asset.size)continue;
+   last=now;
+   const rate=Math.max(1,Math.round(size*1000/Math.max(1,now-started)));
+   this.update({progress:Math.floor(size/asset.size*100),received:size,rate,eta:Math.ceil((asset.size-size)/rate)});
+  }
+ }finally{await handle.close();}
  if(size!==asset.size||hash.digest('hex')!==expected)throw new AppError('updateIntegrity');
  await fs.rename(temporary,target);this.file=target;this.expected=expected;this.update({status:'ready',progress:100});
  }finally{await fs.rm(temporary,{force:true});}

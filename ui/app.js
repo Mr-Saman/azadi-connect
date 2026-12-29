@@ -382,7 +382,7 @@ function closeIntro(){
 }
 function showUpdates(){
  closeIntro();
- navigate('settings');
+ navigate('updates');
  $('update-action').scrollIntoView({block:'center'});
  $('update-action').focus();
 }
@@ -458,7 +458,18 @@ function render(){
  $('quick-direct').checked=!!state.iranDirect;
  $('quick-direct').disabled=!!locked;
  $('update-status').textContent=t('update_'+update.status)+(update.version?' · '+update.version:'')+(update.status==='downloading'?' · '+update.progress+'%':'');
- $('update-action').textContent=t(update.status==='available'?'downloadUpdate':update.status==='ready'?'installUpdate':'checkUpdate');
+ const downloading=update.status==='downloading', ready=update.status==='ready';
+ const percent=ready?100:downloading?update.progress||0:0;
+ const total=['available','ready','downloading'].includes(update.status)?update.total:0;
+ $('local-version').textContent='v'+state.version;
+ $('transfer-bar').value=percent;
+ $('transfer-percent').textContent=percent+'%';
+ $('transfer-size').textContent=total?formatBytes(ready?total:update.received||0)+' / '+formatBytes(total):'—';
+ $('transfer-rate').textContent=downloading&&update.rate?formatBytes(update.rate)+'/s':'—';
+ const eta=update.eta;
+ $('transfer-time').textContent=downloading&&Number.isFinite(eta)?Math.floor(eta/60)+':'+String(eta%60).padStart(2,'0'):'—';
+ $('update-note').textContent=t(update.error||'updateNote');
+ $('update-action').textContent=t(downloading?'update_downloading':update.status==='checking'?'update_checking':update.status==='available'?'downloadUpdate':update.status==='ready'?'installUpdate':'checkUpdate');
  $('update-action').disabled=['checking','downloading'].includes(update.status);
  const lock=state.networkLock||{},protectedNetwork=!!lock.active;
  $('network-lock-banner').classList.toggle('hidden',!protectedNetwork&&!lock.unknown);

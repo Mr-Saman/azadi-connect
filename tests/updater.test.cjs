@@ -52,3 +52,24 @@ test('installer is detached without inherited handles and failure to spawn is vi
  assert.ok(detached);
  await assert.rejects(launchInstaller(file,()=>{throw Error('denied');}),{code:'installerLaunch'});
 });
+test('transfer metrics reflect the downloaded bytes before verification',async t=>{
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'azadi-metrics-'));
+ t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+ const r=release(), snapshots=[];
+ const updater=new Updater('0.4.1',dir,async url=>{
+  if(url.endsWith('/latest'))return new Response(JSON.stringify(r));
+  if(url.endsWith('.txt'))return new Response(hash+'  '+r.assets[0].name);
+  return {ok:true,body:(async function*(){
+   await new Promise(resolve=>setTimeout(resolve,270));
+   yield bytes.subarray(0,5);
+   yield bytes.subarray(5);
+  })()};
+ },()=>snapshots.push({...updater.state}));
+ await updater.run('check');
+ await updater.run('download');
+ const first=snapshots.find(s=>s.received===5);
+ assert.equal(first.total,bytes.length);
+ assert.ok(first.rate>0);
+ assert.equal(first.eta,Math.ceil((bytes.length-5)/first.rate));
+ assert.equal(snapshots.at(-1).status,'ready');
+});

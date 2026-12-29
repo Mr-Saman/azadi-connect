@@ -1,5 +1,6 @@
 'use strict';
 const paths={
+download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
 warning:'<path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z"/><path d="M12 9v5m0 3h.01"/>',
 errorCircle:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6m0-6-6 6"/>',
 link:'<path d="M10 13a5 5 0 0 0 7.6.5l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.6-.5l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>',

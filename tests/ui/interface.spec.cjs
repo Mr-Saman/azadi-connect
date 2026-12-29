@@ -134,6 +134,8 @@ test('session timer is disabled until connected and update center exposes downlo
   await call('state');
  });
  await expect(page.locator('#session-timer')).toBeEnabled();
+ await page.locator('[data-page=updates]').click();
+ await expect(page.locator('#update-action')).toBeVisible();
  await expect(page.locator('#update-action')).toHaveText('Download update');
  await expect(page.locator('#update-status')).toContainText('0.5.0');
 });
@@ -237,7 +239,8 @@ test('automatic update splash animates once and opens the update center only on 
  await page.emulateMedia({reducedMotion:'no-preference'});
  await startup(page);
  await expect(page.locator('#launch-status')).toContainText('بررسی');
- await expect(page.locator('.draw')).toHaveCSS('animation-name','draw');
+ await expect(page.locator('.launch-mark image')).toHaveAttribute('href','assets/mark.svg');
+ await expect(page.locator('.launch-mark .sweep').first()).toHaveCSS('animation-name','spin');
  await expect(page.locator('.shell')).toHaveAttribute('inert','');
  await page.screenshot({animations:'disabled',path:path.join(screenshots,'startup-fa.png')});
  await page.evaluate(()=>window.pushState({update:{status:'available',version:'1.2.0'}}));
@@ -262,7 +265,7 @@ test('splash exits after success, offline failure or timeout and never masks rec
  await page.clock.install();
  for(const status of ['current','error','checking']){
   await startup(page,{language:'en',update:{status}});
-  await expect(page.locator('#launch-status')).toHaveText({current:'You are up to date',error:'Update check failed. Retry in Settings.',checking:'Checking for updates…'}[status]);
+  await expect(page.locator('#launch-status')).toHaveText({current:'You are up to date',error:'Update check failed. Retry in Update center.',checking:'Checking for updates…'}[status]);
   await page.clock.fastForward(5200);
   await expect(page.locator('#splash')).toBeHidden();
   await expect(page.locator('.shell')).not.toHaveAttribute('inert','');
@@ -421,4 +424,17 @@ test('mandatory policy allows disconnect and update access',async({page})=>{
  await expect(page.locator('#connect')).toBeEnabled();
  await page.evaluate(()=>window.pushState({connection:{status:'disconnected'}}));await expect(page.locator('#connect')).toBeDisabled();
  await page.locator('#review-required').click();await expect(page.locator('#update-action')).toBeEnabled();
+});
+
+test('update center displays live transfer details and clears stale estimates',async({page})=>{
+ await page.locator('[data-page=updates]').click();
+ await page.evaluate(()=>window.pushState({update:{status:'downloading',progress:25,total:4096,received:1024,rate:1024,eta:3}}));
+ await expect(page.locator('#transfer-bar')).toHaveJSProperty('value',25);
+ await expect(page.locator('#transfer-rate')).toHaveText('1.0 KB/s');
+ await expect(page.locator('#transfer-time')).toHaveText('0:03');
+ await page.screenshot({animations:"disabled",path:path.join(screenshots,"update-center.png")});
+ await expect(page.locator('#update-action')).toBeDisabled();
+ await page.evaluate(()=>window.pushState({update:{status:'ready'}}));
+ await expect(page.locator('#transfer-time')).toHaveText('—');
+ await expect(page.locator('#update-action')).toBeEnabled();
 });
