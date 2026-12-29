@@ -1,4 +1,4 @@
-name: Windows build and release
+name: Windows build and cross-platform release
 on:
   push:
     branches: [main]
@@ -7,6 +7,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      verify_release:
+        description: Test Android signing and joint checksums on main without publishing
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -16,10 +21,10 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 35
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
@@ -87,26 +92,98 @@ jobs:
             dist/*-source.tar.gz
             dist/Wintun-LICENSE.txt
           if-no-files-found: error
-      - name: Publish verified version-tagged release
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
+
+  android:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.verify_release && github.ref == 'refs/heads/main') ||
+      (startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' ||
+      (github.event_name == 'release' && !github.event.release.prerelease)))
+    uses: ./.github/workflows/android.yml
+    with:
+      build_release: true
+
+  release:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a matching release from main
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/main
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main ]]
+          else
+            [[ "$GITHUB_REF" == "refs/tags/v$version" ]]
+          fi
+          test -s "docs/releases/v$version.md"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: Azadi-Connect-Windows-x64
+          path: dist
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: Android-unsigned
+          path: android/app/build/outputs/apk/release
+      - name: Verify Windows assets before signing
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          sed -i 's/\r$//' SHA256SUMS.txt
+          sha256sum --strict -c SHA256SUMS.txt
+          sha256sum "Azadi-Connect-$VERSION-Windows-x64-Setup.exe" Wintun-LICENSE.txt sing-box-*-source.tar.gz | sort | diff -u <(sort SHA256SUMS.txt) -
+      - name: Sign and verify Android with the original release certificate
+        env:
+          KEYSTORE_DATA: ${{ secrets.AZADI_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.AZADI_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${KEYSTORE_DATA:?Missing AZADI_KEYSTORE_BASE64}"
+          : "${KEYSTORE_PASSWORD:?Missing AZADI_KEYSTORE_PASSWORD}"
+          private=$(mktemp -d "$RUNNER_TEMP/azadi.XXXXXXXX")
+          trap 'rm -rf "$private"' EXIT
+          export AZADI_KEYSTORE="$private/release.p12" AZADI_PASSWORD_FILE="$private/password"
+          printf '%s' "$KEYSTORE_DATA" | tr -d '[:space:]' | base64 --decode > "$AZADI_KEYSTORE"
+          printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n' > "$AZADI_PASSWORD_FILE"
+          unset KEYSTORE_DATA KEYSTORE_PASSWORD
+          android/scripts/sign-release.sh
+      - name: Check the combined release manifest
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          sha256sum "Azadi-Connect-$VERSION-Android.apk" >> SHA256SUMS.txt
+          sha256sum --strict -c SHA256SUMS.txt
+      - name: Publish both platforms together without replacing existing assets
+        if: github.event_name == 'push' || github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          $version = (Get-Content package.json | ConvertFrom-Json).version
-          if ($env:RELEASE_TAG -ne "v$version") { throw 'Release tag must match package.json' }
-          $notes = "docs/releases/$($env:RELEASE_TAG).md"
-          if (-not (Test-Path $notes)) { throw "Missing release notes: $notes" }
-          gh release create $env:RELEASE_TAG dist/*.exe dist/SHA256SUMS.txt dist/*-source.tar.gz dist/Wintun-LICENSE.txt --repo $env:GITHUB_REPOSITORY --verify-tag --latest --title "Azadi Connect $env:RELEASE_TAG" --notes-file $notes
-          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
-      - name: Attach assets to the published matching release
-        if: github.event_name == 'release'
-        shell: pwsh
+          set -euo pipefail
+          files=(dist/*.exe dist/*.apk dist/SHA256SUMS.txt dist/*-source.tar.gz dist/Wintun-LICENSE.txt)
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            gh release create "v$VERSION" "${files[@]}" --verify-tag --latest --title "Azadi Connect v$VERSION" --notes-file "docs/releases/v$VERSION.md"
+          else
+            gh release upload "v$VERSION" "${files[@]}"
+          fi
+
+  refresh-site:
+    needs: release
+    if: github.event_name == 'push' || github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Refresh the static download links on Pages
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          $version = (Get-Content package.json | ConvertFrom-Json).version
-          if ($env:RELEASE_TAG -ne "v$version") { throw 'Release tag must match package.json' }
-          gh release upload $env:RELEASE_TAG dist/*.exe dist/SHA256SUMS.txt dist/*-source.tar.gz dist/Wintun-LICENSE.txt --repo $env:GITHUB_REPOSITORY
+        run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"

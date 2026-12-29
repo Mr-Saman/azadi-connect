@@ -1,8 +1,18 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+// Both updaters consume the same vX.Y.Z release and checksum manifest.
+val packageJson = rootProject.file("../package.json")
+val releaseVersion = (JsonSlurper().parse(packageJson) as Map<*, *>)["version"] as String
+require(Regex("""(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)""").matches(releaseVersion))
+val (major, minor, patch) = releaseVersion.split(".").map(String::toInt)
+val releaseCode = major.toLong() * 10000 + minor * 100 + patch
+require(releaseCode in 10300L..2100000000L)
+
 android {
     namespace = "org.azadi.connect"
     compileSdk = 35
@@ -11,8 +21,8 @@ android {
         applicationId = "org.azadi.connect"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10300
-        versionName = "1.3.0"
+        versionCode = releaseCode.toInt()
+        versionName = releaseVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }

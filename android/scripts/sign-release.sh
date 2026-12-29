@@ -18,7 +18,10 @@ grep -q "^package: name='org.azadi.connect' " <<<"$info"
 if grep -q '^application-debuggable' <<<"$info"; then exit 1; fi
 version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<<"$info")
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-grep -Fq "versionName = \"$version\"" android/app/build.gradle.kts
+expected=$(node -p "require('./package.json').version")
+[[ "$version" == "$expected" ]] || { echo "APK version mismatch" >&2; exit 1; }
+code=$(node -p "require('./package.json').version.split('.').reduce((n,x)=>n*100+Number(x),0)")
+grep -q "^package: .*versionCode='$code' " <<<"$info"
 mkdir -p dist
 target="dist/Azadi-Connect-$version-Android.apk"
 tmp=$(mktemp -d)

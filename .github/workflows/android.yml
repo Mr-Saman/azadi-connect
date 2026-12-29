@@ -2,15 +2,20 @@ name: Android APK
 on:
   push:
     branches: [main, feature/android-native]
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['package.json', 'android/**', '.github/workflows/android.yml']
   pull_request:
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['package.json', 'android/**', '.github/workflows/android.yml']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      build_release:
+        type: boolean
+        required: true
 permissions:
   contents: read
 concurrency:
-  group: android-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -48,10 +53,15 @@ jobs:
       - name: Build APK, test importers and run Android lint
         working-directory: android
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug
+      - name: Build and check the unsigned release
+        if: inputs.build_release
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease
       - name: Stage test APK and checksums
         run: |
           mkdir -p artifacts/android
-          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/android/Azadi-Connect-1.3.0-Android-debug.apk
+          version=$(node -p "require('./package.json').version")
+          cp android/app/build/outputs/apk/debug/app-debug.apk "artifacts/android/Azadi-Connect-$version-Android-debug.apk"
           cd artifacts/android
           sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -77,6 +87,14 @@ jobs:
       - name: Summarize actual Android device test results
         if: always()
         run: python3 android/scripts/report-device-tests.py
+      - name: Pass the release to the isolated signing runner
+        if: inputs.build_release
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Android-unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
       - name: Save validation reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -84,7 +102,7 @@ jobs:
           name: Android-validation-reports
           path: |
             android/app/build/reports/tests/
-            android/app/build/reports/lint-results-debug.*
+            android/app/build/reports/lint-results-*
             android/app/build/reports/androidTests/
             android/app/build/outputs/androidTest-results/
             artifacts/android-screenshots/
