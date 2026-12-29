@@ -16,11 +16,11 @@
 
 ## English
 
-**Android preview** · [Build guide and device requirements](android/README.md) · [Android CI](https://github.com/Mr-Saman/azadi-connect/actions/workflows/android.yml)
+[Android 1.3.0 · دانلود مستقیم APK](https://github.com/Mr-Saman/azadi-connect/releases/download/v1.3.0/Azadi-Connect-1.3.0-Android.apk) · [Build guide and device requirements](android/README.md) · [Android CI](https://github.com/Mr-Saman/azadi-connect/actions/workflows/android.yml)
 
 [Website · دانلود](https://mr-saman.github.io/azadi-connect/) · [Site setup](docs/SITE.md) · [Update center](docs/screenshots/update-center.png)
 
-نسخهٔ آزمایشی اندروید برای دستگاه‌های ۶۴ بیتی با اندروید ۸ به بالا در دست توسعه است.
+نسخهٔ امضاشده برای اندروید ۸ به بالا (arm64 و x86_64) منتشر شده است. اگر نسخهٔ آزمایشی داری، پیش از حذف آن فایل‌ها و لینک‌های اصلی پروفایل‌هایت را در جای امن نگه دار.
 
 
 > [1.3.0 build notes](docs/releases/v1.3.0.md) · Screenshots below show sample data. [Connected view](docs/screenshots/connected-fa.png) · [Light theme](docs/screenshots/connected-light-fa.png)

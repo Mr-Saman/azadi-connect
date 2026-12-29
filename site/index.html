@@ -27,7 +27,7 @@
   <p data-en="Choose which apps use your VPN. Connect a single browser, a few apps, or your whole device with your own profile.">با آزادی کانکت انتخاب کن کدام برنامه‌ها از VPN عبور کنند. فقط مرورگر، چند برنامه یا کل دستگاه را با پروفایل خودت وصل کن.</p>
   <div class="buttons">
    <a class="cta win" href="https://github.com/Mr-Saman/azadi-connect/releases/latest"><svg viewBox="0 0 24 24" width="21" fill="currentColor"><path d="M1 4l9-1.3V11H1zm11-1.6L23 1v10H12zM1 13h9v8.3L1 20zm11 0h11v10l-11-1.5z"/></svg><span data-en="Get for Windows">دانلود برای ویندوز</span></a>
-   <a class="outline" href="#android"><svg viewBox="0 0 24 24" fill="currentColor" width="23"><path d="m6 7-2-4 1-.6 2.4 4.1a12 12 0 0 1 9.2 0L19 2.4l1 .6-2 4c3 2 5 5.5 5 9H1c0-3.5 2-7 5-9Zm1 3a1.2 1.2 0 1 0 .1 0zm10 0a1.2 1.2 0 1 0 .1 0Z" fill-rule="evenodd"/></svg><span data-en="Android">اندروید</span></a>
+   <a class="outline apk-download" href="https://github.com/Mr-Saman/azadi-connect/releases/download/v1.3.0/Azadi-Connect-1.3.0-Android.apk"><svg viewBox="0 0 24 24" fill="currentColor" width="23"><path d="m6 7-2-4 1-.6 2.4 4.1a12 12 0 0 1 9.2 0L19 2.4l1 .6-2 4c3 2 5 5.5 5 9H1c0-3.5 2-7 5-9Zm1 3a1.2 1.2 0 1 0 .1 0zm10 0a1.2 1.2 0 1 0 .1 0Z" fill-rule="evenodd"/></svg><span data-en="Get APK">دانلود اندروید</span></a>
   </div>
   <small class="meta" dir="ltr">Windows 10 / 11 · x64 <b id="version"></b></small>
  </div>
@@ -56,10 +56,12 @@
 <section id="download"><small dir="ltr">02 &nbsp; / &nbsp; DOWNLOADS</small><h2 data-en="Get Azadi Connect">دریافت آزادی کانکت</h2>
 <div class="platforms">
  <article><h3>Windows</h3><p data-en="Windows 10 and 11 · 64-bit. The preview installer is unsigned. Check the SHA-256 checksum on GitHub before installation.">ویندوز ۱۰ و ۱۱، نسخهٔ ۶۴ بیتی. نصب‌کنندهٔ آزمایشی امضای دیجیتال ندارد. پیش از نصب، SHA-256 را با مقدار گیت‌هاب مقایسه کن.</p>
- <a class="sums" href="https://github.com/Mr-Saman/azadi-connect/releases/latest" data-en="Check SHA-256 ↗">دریافت SHA-256 ↗</a>
+ <a class="sums" id="win-sums" href="https://github.com/Mr-Saman/azadi-connect/releases/latest" data-en="Check SHA-256 ↗">دریافت SHA-256 ↗</a>
  <a class="cta win" href="https://github.com/Mr-Saman/azadi-connect/releases/latest"><span data-en="Latest Windows release">آخرین نسخهٔ ویندوز</span> ↓</a></article>
- <article id="android"><h3>Android</h3><p data-en="Android 8+ · arm64 and x86_64. The preview has a debug signature. Sign in to GitHub to download test builds.">اندروید ۸ به بالا، برای arm64 و x86_64. نسخهٔ آزمایشی امضای دیباگ دارد. برای دانلود بیلدهای آزمایشی وارد گیت‌هاب شو.</p>
- <a class="outline" id="apk" href="https://github.com/Mr-Saman/azadi-connect/actions/workflows/android.yml"><span data-en="Android test builds">نسخه‌های آزمایشی اندروید</span> ↗</a></article>
+ <article id="android"><h3>Android</h3>
+ <p data-en="Signed APK for Android 8+ · arm64 and x86_64. If you have the debug build, save your original profiles before uninstalling it. Uninstalling erases app data.">نسخهٔ امضاشده برای اندروید ۸ به بالا، arm64 و x86_64. اگر نسخهٔ آزمایشی داری، اول فایل‌ها یا لینک‌های اصلی پروفایل‌ها را نگه دار و بعد نسخهٔ آزمایشی را حذف کن. حذف برنامه داده‌های آن را پاک می‌کند.</p>
+ <a class="sums" id="apk-sums" href="https://github.com/Mr-Saman/azadi-connect/releases/download/v1.3.0/SHA256SUMS.txt" data-en="Check SHA-256 ↗">دریافت SHA-256 ↗</a>
+ <a class="cta apk-download" id="apk" href="https://github.com/Mr-Saman/azadi-connect/releases/download/v1.3.0/Azadi-Connect-1.3.0-Android.apk"><span data-en="Download APK">دانلود مستقیم APK</span><b dir="ltr">v1.3.0</b> ↓</a></article>
 </div></section>
 <section id="faq"><small dir="ltr">03 &nbsp; / &nbsp; FAQ</small><h2 data-en="Frequently asked questions">پرسش‌های متداول</h2>
 <details><summary data-en="Does it include a VPN account?">آیا برنامه سرور رایگان دارد؟</summary><p data-en="No. Azadi Connect is a client. Import a profile from a provider you trust.">خیر. آزادی کانکت یک کلاینت است. برای اتصال باید پروفایل خودت را از یک ارائه‌دهندهٔ مطمئن وارد کنی.</p></details>

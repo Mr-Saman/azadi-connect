@@ -19,21 +19,15 @@ async function latest(){
   const prefix='https://github.com/'+repo+'/releases/download/'+tag+'/';
   const valid=name=>assets.some(a=>a.name===name&&a.browser_download_url===prefix+name&&a.size>0);
   if(!valid('SHA256SUMS.txt'))return;
-  document.querySelector('.sums').href=prefix+'SHA256SUMS.txt';
-  for(const [selector,suffix] of [['.win','Windows-x64-Setup.exe'],['#apk','Android.apk']]){
+  document.querySelector('#win-sums').href=prefix+'SHA256SUMS.txt';
+  for(const [selector,suffix] of [['.win','Windows-x64-Setup.exe'],['.apk-download','Android.apk']]){
     const name='Azadi-Connect-'+tag.slice(1)+'-'+suffix;
     if(!valid(name))continue;
     for(const link of document.querySelectorAll(selector))link.href=prefix+name;
     if(selector==='.win')document.querySelector('#version').textContent=tag;
     else {
-      const note=document.querySelector('#android p');
-      note.dataset.fa='اندروید ۸ به بالا، برای arm64 و x86_64. پیش از نصب، هش فایل را با مقدار رسمی مقایسه کن.';
-      note.dataset.en='Android 8+ · arm64 and x86_64. Check the release checksum before installation.';
-      note.textContent=note.dataset[root.lang];
-      const label=document.querySelector('#apk span');
-      label.dataset.fa='دانلود مستقیم '+tag;
-      label.dataset.en='Download '+tag;
-      label.textContent=label.dataset[root.lang];
+      document.querySelector('#apk b').textContent=tag;
+      document.querySelector('#apk-sums').href=prefix+'SHA256SUMS.txt';
     }
   }
 }
