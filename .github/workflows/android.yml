@@ -51,7 +51,7 @@ jobs:
       - name: Stage test APK and checksums
         run: |
           mkdir -p artifacts/android
-          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/android/Azadi-Connect-1.0.0-Android-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/android/Azadi-Connect-1.3.0-Android-debug.apk
           cd artifacts/android
           sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

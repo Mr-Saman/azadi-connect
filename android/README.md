@@ -20,7 +20,7 @@ A native Kotlin / Jetpack Compose companion to the Windows app, with the Windows
 
 Requires **Android 8.0+ (API 26), arm64-v8a or x86_64**. This build does not support 32-bit phones.
 
-1. Install **Azadi-Connect-1.0.0-Android-debug.apk** from your development build or the Android workflow artifact.
+1. Install the [signed Android release](https://github.com/Mr-Saman/azadi-connect/releases/download/v1.3.0/Azadi-Connect-1.3.0-Android.apk). If migrating from a debug build, save your original configuration files and links before uninstalling it. Uninstalling deletes local data.
 2. Add your own profile through Profiles → Add. Enter OpenVPN credentials before choosing a file if required.
 3. Choose Entire device or select applications under Apps. The picker lists launchable applications visible to Android; unrestricted package visibility is not requested.
 4. Tap Connect and accept Android's VPN consent. **Verified** appears only after a request through the VPN outbound succeeds.
@@ -37,7 +37,20 @@ Disconnecting or expiry stops the tunnel. Android system lockdown remains active
 
 ### Updates and signing
 
-The APK included here is **debug signed for testing**, not a production-signed Android release. CI debug keys may differ between runs; the updater deliberately rejects mismatched signers. Keep the same signing key for upgrades.
+GitHub Releases distributes the signed APK. The CI artifacts are debug builds only. Android and the updater reject a change of signer.
+
+Release certificate SHA-256 for org.azadi.connect
+
+`66dfb44be858fba9eb3bacfbe191a75965a5b0beadd248634039086f13b70a8a`
+
+After preparing the pinned core, run the following from the repository root on the trusted signing machine. Set AZADI_KEYSTORE and AZADI_PASSWORD_FILE to the absolute paths of the protected PKCS12 file (alias azadi) and its password file outside the repository. Never generate a replacement key for updates. Keep independent offline backups.
+
+~~~bash
+(cd android && ./gradlew --no-daemon :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease)
+android/scripts/sign-release.sh
+~~~
+
+The signing script checks the pinned certificate fingerprint, package name and alignment before placing the APK in dist/.
 
 For a public Android release, use a securely stored, persistent release keystore, bump versionCode/versionName, attach **Azadi-Connect-VERSION-Android.apk** to the matching stable GitHub Release, and add its SHA-256 to **SHA256SUMS.txt**. Never commit a keystore or put passwords in chat, scripts or source.
 
@@ -89,7 +102,7 @@ GPL-3.0-or-later. Bundled third-party licenses are included in APK assets **lice
 
 اپ اندروید بومی است و موتور اتصال داخل APK قرار دارد. رابط فارسی/انگلیسی، تم روشن/تاریک، انتخاب برنامه‌ها، ورود پروفایل، تایمر، پیام‌های شناور و مرکز آپدیت دارد.
 
-نیازمندی: **اندروید ۸ یا جدیدتر، پردازندهٔ ۶۴ بیتی**. فایل **Android-debug.apk** برای آزمایش است؛ انتشار عمومی و آپدیت‌های قابل نصب، به کلید امضای ثابت و امن نیاز دارند.
+نیازمندی: **اندروید ۸ یا جدیدتر، پردازندهٔ ۶۴ بیتی**. نسخهٔ رسمی را از صفحهٔ انتشار دریافت کن. نسخهٔ دیباگ امضای متفاوتی دارد. پیش از حذف آن، فایل‌ها و لینک‌های اصلی پروفایل‌ها را در جای امن نگه دار. با حذف برنامه داده‌های آن پاک می‌شوند.
 
 پروفایل‌ها با Android Keystore رمزگذاری می‌شوند و به گیت‌هاب ارسال نمی‌شوند. اتصال فقط پس از موفقیت درخواست واقعی از VPN تأیید می‌شود.
 
