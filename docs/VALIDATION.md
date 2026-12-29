@@ -1,14 +1,22 @@
 # Validation · اعتبارسنجی
 
-Release checks for **1.2.0**. Engine: **sing-box 1.14.3**.
+Development checks after **1.2.0**. Engine: **sing-box 1.14.3**.
+
+## Latest development build
+
+[Windows CI run 52460167175](https://github.com/Mr-Saman/azadi-connect/actions/runs/52460167175) passed for code commit `05eec4d`. The development installer measured 179,576,924 bytes compared with 191,046,041 bytes for the v1.2.0 download. This measures the compressed installer only. No release was published.
+
+The installer test deliberately held an open handle to resources/app.asar, checked silent installer exit 32, released the handle and completed a repair without rebooting. The previous installation's data marker and active WFP policy survived. This reproduces a Windows sharing conflict. The original user incident lacks a diagnostic code, and the full interactive upgrade from v1.2.0 remains a separate check.
+
+A separate local exercise used a synthetic HTTPS trace endpoint behind the real sing-box HTTP inbound and a loopback VPN fixture. The displayed country and IP were parsed from the trace, and incorrect inbound credentials failed. The private error relay tests use mock GitHub responses. Neither a real provider account nor a production relay was used.
 
 ## Checks
 
 | Check | What it establishes |
 | --- | --- |
-| `npm test` | 61 checks including service allowlists, direct precedence, scope checks, recovery and repair, one retry after startup failure, subscription parsing and refresh isolation, usage persistence, calendar boundaries, exact single-app scope, protocol parsing, rejected unsafe/unsupported inputs, exact app-path rules, DNS routing policy and redaction behavior |
+| `npm test` | 69 checks including minimum versions, private reports, exit lookup, app attribution, service allowlists, direct precedence, scope checks, recovery and repair, one retry after startup failure, subscription parsing and refresh isolation, usage persistence, calendar boundaries, exact single-app scope, protocol parsing, rejected unsafe/unsupported inputs, exact app-path rules, DNS routing policy and redaction behavior |
 | `npm run check:engine` | 44 generated profile/mode combinations accepted by the pinned engine’s checker |
-| `npm run test:ui` | 25 checks including service selection, Iran bypass, lock status, group cards and filtering, temporary retry feedback, update splash outcomes, skip, lock recovery, one-app selection, usage, reduced motion, RTL/LTR, local fonts, themes, fixed chrome, overview fitting 980×740 and 1240×850, scrolling long lists, search, icons/fallback, localized support and shortcut/pin action, errors and safe text rendering |
+| `npm run test:ui` | 27 checks including the Kashi theme, report consent, country flags, mandatory updates, app history, service selection, Iran bypass, lock status, group cards and filtering, temporary retry feedback, update splash outcomes, skip, lock recovery, one-app selection, usage, reduced motion, RTL/LTR, local fonts, themes, fixed chrome, overview fitting 980×740 and 1240×850, scrolling long lists, search, icons/fallback, localized support and shortcut/pin action, errors and safe text rendering |
 | `npm run test:startup` | Eight actual generated DNS/mode combinations initialize without deprecated cache warnings or the invalid direct-detour fatal error; synthetic WireGuard endpoint, no TUN or host DNS/route changes |
 | `node scripts/site-routing-smoke.cjs` | Eight local HTTP and TLS checks using production matchers, two synthetic loopback exits, Telegram ranges, negative matches and Iranian destination priority |
 | `node scripts/guardian-smoke.cjs` (Windows) | Managed child exits and local API closes after normal parent stop and abrupt guardian termination |
