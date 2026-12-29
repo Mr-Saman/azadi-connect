@@ -1,6 +1,6 @@
 # Azadi Connect for Android · آزادی کانکت
 
-A native Kotlin / Jetpack Compose companion to the Windows app, with a navy and turquoise palette, local Vazir/Inter fonts, English/LTR and Persian/RTL, and light/dark themes.
+A native Kotlin / Jetpack Compose companion to the Windows app, with the Windows Damavand artwork, Kashi Firoozeh and Shab tokens, local Kashi/Inter fonts, English/LTR and Persian/RTL, and light/dark themes.
 
 <img src="../docs/screenshots/android/persian-dark.png" alt="Persian dashboard" width="220"> <img src="../docs/screenshots/android/updates.png" alt="Update center" width="220"> <img src="../docs/screenshots/android/applications-light.png" alt="Android app selection" width="220">
 
@@ -96,3 +96,12 @@ GPL-3.0-or-later. Bundled third-party licenses are included in APK assets **lice
 قفل پایدار را خودت در تنظیمات VPN اندروید با «VPN همیشه روشن» و «مسدودکردن اتصال بدون VPN» فعال کن. تایمر و قطع اتصال این قفل را خاموش نمی‌کنند. اندروید ممکن است اجرای تایمر را در حالت ذخیرهٔ باتری به تأخیر بیندازد.
 
 آزمون روی گوشی واقعی، تعویض Wi-Fi/دیتا، حالت خواب، قفل شبکه و سازگاری سرور همچنان ضروری است. APK آزمایشی، تأیید انتشار نهایی برای همهٔ دستگاه‌ها محسوب نمی‌شود.
+
+## Interface sources
+
+Jetpack Compose maps the [Kashi design system](https://kashi.sepantapouya.com/)
+to native controls. The Firoozeh/Shab colors and surface/control radii come from
+the same token set as the desktop client. Kashi Medium and Expanded ExtraBold
+are bundled from the official Kashi font archive with the OFL notices.
+To refresh the local artwork after editing the desktop vectors, run
+`AZADI_CHROMIUM=/usr/bin/chromium node scripts/android-art.cjs` from the repository root.

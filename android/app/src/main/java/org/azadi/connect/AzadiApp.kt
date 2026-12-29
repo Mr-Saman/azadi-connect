@@ -14,7 +14,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.background
@@ -23,24 +22,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -106,8 +101,9 @@ data class InstalledApp(val id: String, val label: String)
                     reveal.animateTo(1f, tween(1050, easing = FastOutSlowInEasing))
                     intro = false
                 }
-                Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xff06134a), Color(0xff04193d), Color(0xff00545c)))),
-                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxSize()) {
+                    Landscape(false, intro=true)
+                    Column(Modifier.fillMaxSize().padding(bottom=100.dp), verticalArrangement=Arrangement.Center, horizontalAlignment=Alignment.CenterHorizontally) {
                     Box(contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(progress = { reveal.value }, modifier = Modifier.size(154.dp), color = Mint, strokeWidth = 2.dp)
                         Image(painterResource(R.drawable.ic_azadi), null, Modifier.size(112.dp).graphicsLayer {
@@ -119,57 +115,64 @@ data class InstalledApp(val id: String, val label: String)
                     Spacer(Modifier.height(24.dp))
                     Text("AZADI CONNECT", color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                 }
+                }
                 return@CompositionLocalProvider
             }
             Scaffold(containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Image(painterResource(R.drawable.ic_azadi), null, Modifier.size(40.dp))
-                        Spacer(Modifier.width(10.dp)); Column(Modifier.weight(1f)) { Text("AZADI CONNECT", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold); Text(w("آزادی، همراه تو", "Your connection. Your choice."), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        TextButton(onClick = { save { it.copy(language = if (w.fa) "en" else "fa") } }) { Text(if (w.fa) "EN" else "فا") }
-                    }
+                    KashiBar(w, language = { save { it.copy(language = if (w.fa) "en" else "fa") } },
+                        theme = { save { it.copy(dark = !it.dark) } })
                 },
                 bottomBar = {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-                        listOf(Triple("home", Icons.Default.Home, w("اتصال", "Connect")), Triple("profiles", Icons.AutoMirrored.Filled.List, w("پروفایل‌ها", "Profiles")), Triple("apps", Icons.Default.Menu, w("برنامه‌ها", "Apps")), Triple("updates", Icons.Default.Refresh, w("آپدیت", "Updates")), Triple("settings", Icons.Default.Settings, w("تنظیمات", "Settings"))).forEach { (id, icon, label) ->
-                            NavigationBarItem(selected = page == id, onClick = { page = id }, icon = { Icon(icon, contentDescription = label) }, label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall) })
+                        listOf(
+                            Triple("home", R.drawable.line_grid, w("اتصال", "Connect")),
+                            Triple("profiles", R.drawable.line_layers, w("پروفایل‌ها", "Profiles")),
+                            Triple("apps", R.drawable.line_apps, w("برنامه‌ها", "Apps")),
+                            Triple("updates", R.drawable.line_download, w("آپدیت", "Updates")),
+                            Triple("settings", R.drawable.line_settings, w("تنظیمات", "Settings"))
+                        ).forEach { (id, icon, label) ->
+                            NavigationBarItem(selected = page == id, onClick = { page = id }, icon = {
+                                BadgedBox(badge = { if (id=="updates" && update.status in listOf("available","ready")) Badge() }) {
+                                    LineIcon(icon, side=22)
+                                }
+                            }, label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelSmall) })
                         }
                     }
                 },
                 snackbarHost = { SnackbarHost(snack) { item -> Snackbar(Modifier.padding(12.dp), shape = RoundedCornerShape(18.dp), action = { TextButton(onClick = { item.dismiss() }) { Text(w("بستن", "Dismiss")) } }) { Text(item.visuals.message) } } }
             ) { inset ->
                 when (page) {
-                    "home" -> LazyColumn(Modifier.padding(inset).fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        item { ScreenTitle(w("اتصال، به سبک خودت.", "Connect on your terms."), w("امن، ساده و همیشه در دسترس.", "A little more freedom. Wherever you go.")) }
+                    "home" -> LazyColumn(Modifier.padding(inset).fillMaxSize(), contentPadding = PaddingValues(horizontal=16.dp,vertical=10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         item {
-                            Panel {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(w("فضای اتصال تو", "YOUR CONNECTION"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    StatusPill(tunnel.status, w)
+                            Text(w("اتصال، به سبک خودت.", "Connect on your terms."), style=MaterialTheme.typography.headlineMedium, fontWeight=FontWeight.Bold)
+                        }
+                        item { ConnectionBanner(w, tunnel.status, locked) {
+                            when {
+                                locked -> stop()
+                                data.profiles.isEmpty() -> importing = true
+                                data.profiles.none { it.id == data.selectedId } -> page="profiles"
+                                data.mode == "apps" && data.apps.isEmpty() -> page="apps"
+                                else -> connect()
+                            }
+                        } }
+                        item {
+                            val time = if (tunnel.status=="connected") elapsed((now-tunnel.startedAt).coerceAtLeast(0)) else "00:00:00"
+                            Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                                    Metric(w("دانلود","Download"), bytes(tunnel.download), R.drawable.line_arrowdown, Mint, Modifier.weight(1f))
+                                    Metric(w("آپلود","Upload"), bytes(tunnel.upload), R.drawable.line_arrowup, Violet, Modifier.weight(1f))
                                 }
-                                Orbit(tunnel.status, w, onClick = { if (locked) stop() else connect() })
-                                Text(statusTitle(tunnel.status, w), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                                Text(when (tunnel.status) { "connected" -> w("درخواست آزمایشی از خروجی VPN موفق بود.", "A real request through your VPN succeeded."); "connecting" -> w("ساخت تونل و بررسی اتصال واقعی…", "Starting the tunnel and verifying connectivity…"); "error" -> w("سرور، پروفایل و جزئیات خطا را بررسی کن.", "Check your server, profile and diagnostics."); else -> w("پروفایل و مسیر دلخواهت را انتخاب کن.", "Choose a profile and your preferred route.") }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp))
-                                Button(onClick = { if (locked) stop() else connect() }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text(if (locked) w("قطع اتصال", "Disconnect") else w("اتصال", "Connect"), fontWeight = FontWeight.Bold) }
-                                Text(w("بدون حساب کاربری · سرور از خودت", "No account · Bring your own server"), Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        item {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Stat(w("دانلود", "Download"), bytes(tunnel.download), Modifier.weight(1f), Mint)
-                                Stat(w("آپلود", "Upload"), bytes(tunnel.upload), Modifier.weight(1f), Violet)
-                                Stat(w("پینگ", "Latency"), tunnel.latency?.let { "$it ms" } ?: "—", Modifier.weight(1f), Color(0xFFF6BE69))
-                            }
-                        }
-                        if (tunnel.status == "connected") item {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(w("مدت اتصال", "Session") + " · " + elapsed((now - tunnel.startedAt).coerceAtLeast(0)), style = MaterialTheme.typography.bodySmall)
-                                if (tunnel.deadline > 0) Text(w("باقی‌مانده", "Remaining") + " · " + elapsed((tunnel.deadline - now).coerceAtLeast(0)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                                    Metric(w("تأخیر","Latency"), tunnel.latency?.let { "$it ms" } ?: "— ms", R.drawable.line_pulse, Color(0xfff6be69), Modifier.weight(1f))
+                                    Metric(w("مدت اتصال","Session"), time, R.drawable.line_clock, Color(0xffb3de69), Modifier.weight(1f))
+                                }
+                                if (tunnel.status=="connected" && tunnel.deadline > 0) Text(w("باقی‌مانده", "Remaining") + " · " + elapsed((tunnel.deadline - now).coerceAtLeast(0)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                             }
                         }
                         item {
                             Panel {
-                                Text(w("پروفایل فعال", "Active profile"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                KashiTitle(R.drawable.line_globe,w("پروفایل اتصال","Connection profile"))
                                 val selected = data.profiles.find { it.id == data.selectedId }
                                 if (selected == null) {
                                     Text(w("هنوز پروفایلی نداری.", "Your first connection starts here."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -194,7 +197,7 @@ data class InstalledApp(val id: String, val label: String)
                         }
                         item { Text(w("برای ایران ❤️ · For Iran", "For Iran ❤️ · برای ایران"), Modifier.fillMaxWidth().padding(6.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
-                    "profiles" -> LazyColumn(Modifier.padding(inset).fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    "profiles" -> LazyColumn(Modifier.padding(inset).fillMaxSize(), contentPadding = PaddingValues(horizontal=16.dp,vertical=10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         item { ScreenTitle(w("اتصال‌های من", "Your connections"), w("پروفایل‌ها فقط روی دستگاه رمزگذاری می‌شوند.", "Encrypted on this device. Yours to control.")) }
                         item { Button(onClick = { importing = true }, enabled = !locked, modifier = Modifier.fillMaxWidth().height(50.dp)) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text(w("افزودن پروفایل", "Add a profile")) } }
                         if (data.profiles.isEmpty()) item { EmptyCard(w("از یک لینک شروع کن.", "Start with a link."), w("WireGuard، VLESS، VMess، Shadowsocks، Trojan، Hysteria2، TUIC، OpenVPN و پراکسی.", "WireGuard, VLESS, VMess, Shadowsocks, Trojan, Hysteria2, TUIC, OpenVPN and proxies.")) }
@@ -213,16 +216,11 @@ data class InstalledApp(val id: String, val label: String)
                         }
                     }
                     "apps" -> AppsPage(data, locked, w, Modifier.padding(inset), onToggle = { id -> save { it.copy(apps = if (id in it.apps) it.apps - id else it.apps + id) } })
-                    "updates" -> LazyColumn(Modifier.padding(inset).fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        item {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Image(painterResource(R.drawable.ic_azadi), null, Modifier.size(64.dp))
-                                Spacer(Modifier.width(16.dp))
-                                Text("Azadi Connect · " + BuildConfig.VERSION_NAME, fontWeight = FontWeight.Bold)
-                            }
-                        }
+                    "updates" -> LazyColumn(Modifier.padding(inset).fillMaxSize(), contentPadding = PaddingValues(horizontal=16.dp,vertical=10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        item { Text(w("مرکز به‌روزرسانی","Update center"), style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold) }
+                        item { VersionCard(w) }
                         item { Panel {
-                            Text(w("مرکز به‌روزرسانی", "Update center"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            KashiTitle(R.drawable.line_download,w("دریافت نسخهٔ جدید","Get the latest release"))
                             Text(updateText(update, w), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
                             if (update.status == "downloading") {
                                 LinearProgressIndicator(progress = { update.progress / 100f }, modifier = Modifier.fillMaxWidth())
@@ -233,7 +231,7 @@ data class InstalledApp(val id: String, val label: String)
                                 Text(w("زمان باقی‌مانده", "Time remaining") + "   " + eta)
                                 Spacer(Modifier.height(16.dp))
                             }
-                            Button(enabled = update.status !in listOf("checking", "downloading"), onClick = {
+                            Button(modifier=Modifier.fillMaxWidth().heightIn(min=50.dp), shape=RoundedCornerShape(12.dp), enabled = update.status !in listOf("checking", "downloading"), onClick = {
                                 scope.launch {
                                     try {
                                         when (update.status) {
@@ -248,11 +246,14 @@ data class InstalledApp(val id: String, val label: String)
                                         }
                                     } catch (_: Exception) { tell(w("آپدیت تأیید نشد؛ اینترنت، فایل و امضای برنامه را بررسی کن.", "Update could not be verified. Check the network, release assets and APK signer.")) }
                                 }
-                            }) { Text(when (update.status) { "available" -> w("دانلود مستقیم", "Direct download"); "ready" -> w("نصب آپدیت", "Install update"); else -> w("بررسی نسخه", "Check for updates") }) }
+                            }) { LineIcon(R.drawable.line_refresh); Spacer(Modifier.width(8.dp)); Text(when (update.status) { "checking" -> w("در حال بررسی…","Checking…"); "downloading" -> w("در حال دانلود…","Downloading…"); "available" -> w("دانلود مستقیم", "Direct download"); "ready" -> w("نصب آپدیت", "Install update"); else -> w("بررسی نسخه", "Check for updates") }) }
                         } }
-                        item { Text(w("پیش از نصب، صحت فایل و امضای برنامه بررسی می‌شود.", "The APK checksum and signing certificate are checked before installation.")) }
+                        item { Panel {
+                            KashiTitle(R.drawable.line_shield,w("تأیید اصالت فایل","Authenticity checks"))
+                            Text(w("هش SHA-256 و امضای برنامه قبل از نصب بررسی می‌شوند.","The SHA-256 checksum and signing certificate are verified before installation."),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        } }
                     }
-                    else -> LazyColumn(Modifier.padding(inset).fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    else -> LazyColumn(Modifier.padding(inset).fillMaxSize(), contentPadding = PaddingValues(horizontal=16.dp,vertical=10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         item { ScreenTitle(w("به سبک خودت", "Make it yours."), w("کنترل‌های کوچک، آرامش بیشتر.", "Thoughtful controls for everyday connections.")) }
                         item { Panel {
                             Setting(w("حالت تاریک", "Dark appearance"), w("همان رنگ‌ها، متناسب با تو.", "A familiar palette, day or night.")) { Switch(checked = data.dark, onCheckedChange = { value -> save { it.copy(dark = value) } }) }
@@ -260,13 +261,13 @@ data class InstalledApp(val id: String, val label: String)
                             Setting(w("زبان و جهت", "Language & direction"), w("فارسی / انگلیسی", "Persian / English")) { TextButton(onClick = { save { it.copy(language = if (w.fa) "en" else "fa") } }) { Text(if (w.fa) "English" else "فارسی") } }
                         } }
                         item { Panel {
-                            Text(w("قطع اتصال زمان‌دار", "Session timer"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            KashiTitle(R.drawable.line_clock,w("قطع اتصال زمان‌دار", "Session timer"))
                             Text(w("بعد از اتصال فعال کن. اندروید ممکن است زمان را در حالت صرفه‌جویی باتری کمی به تأخیر بیندازد.", "Set after connecting. Android battery saving can delay the deadline."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf(15, 30, 60, 120).forEach { minutes -> OutlinedButton(enabled = tunnel.status == "connected", onClick = { context.startService(Intent(context, AzadiVpnService::class.java).setAction(AzadiVpnService.TIMER).putExtra("minutes", minutes)); tell(w("تایمر تنظیم شد.", "Timer updated.")) }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("$minutes " + w("د", "m"), style = MaterialTheme.typography.labelSmall) } } }
                             if (tunnel.deadline > 0) { Text(w("باقی‌مانده: ", "Remaining: ") + elapsed((tunnel.deadline - now).coerceAtLeast(0)), color = MaterialTheme.colorScheme.primary); TextButton(onClick = { context.startService(Intent(context, AzadiVpnService::class.java).setAction(AzadiVpnService.TIMER).putExtra("minutes", 0)) }) { Text(w("لغو تایمر", "Cancel timer")) } }
                         } }
                         item { Panel {
-                            Text(w("قفل شبکهٔ اندروید", "Android network protection"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            KashiTitle(R.drawable.line_shield,w("قفل شبکهٔ اندروید", "Android network protection"))
                             Text(w("برای جلوگیری از اتصال مستقیم، در تنظیمات VPN اندروید «VPN همیشه روشن» و «مسدودکردن اتصال بدون VPN» را فعال کن. تایمر این قفل را آزاد نمی‌کند.", "For persistent protection, enable Always-on VPN and Block connections without VPN in Android VPN settings. The timer does not release this system lock."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
                             OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }) { Text(w("تنظیمات VPN اندروید", "Open Android VPN settings")) }
                         } }
@@ -274,7 +275,7 @@ data class InstalledApp(val id: String, val label: String)
                             Text("Azadi Connect · ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.Bold)
                             Text(w("پروفایل‌ها با کلید Android Keystore رمزگذاری می‌شوند. کانفیگ‌ها به گیت‌هاب ارسال نمی‌شوند.", "Profiles are encrypted with Android Keystore. Configurations are never uploaded to GitHub."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
                             Text("sing-box 1.14.3 · GPL-3.0-or-later", style = MaterialTheme.typography.labelSmall)
-                            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/Mr-Saman/azadi-connect".toUri())) }) { Text(w("⭐ حمایت با استار در GitHub", "⭐ Support the project on GitHub")) }
+                            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/Mr-Saman/azadi-connect".toUri())) }) { LineIcon(R.drawable.line_star); Spacer(Modifier.width(6.dp)); Text(w("حمایت با استار در GitHub", "Support the project on GitHub")) }
                         } }
                     }
                 }
@@ -291,41 +292,24 @@ data class InstalledApp(val id: String, val label: String)
     }
 }
 @Composable private fun Panel(content: @Composable ColumnScope.() -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .32f)), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(5.dp), content = content) }
+    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline), modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content) }
 }
 @Composable private fun ScreenTitle(title: String, sub: String) { Column(Modifier.padding(bottom = 4.dp)) { Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold); Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp)) } }
-@Composable private fun StatusPill(status: String, w: Words) {
-    val color = when (status) { "connected" -> MaterialTheme.colorScheme.primary; "connecting" -> MaterialTheme.colorScheme.secondary; "error" -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.onSurfaceVariant }
-    Surface(color = color.copy(alpha = .12f), shape = CircleShape) { Text(when (status) { "connected" -> w("تأییدشده", "VERIFIED"); "connecting" -> w("در حال بررسی", "VERIFYING"); "error" -> w("خطا", "ERROR"); else -> w("آماده", "READY") }, Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = color, style = MaterialTheme.typography.labelSmall) }
-}
-private fun statusTitle(status: String, w: Words) = when (status) { "connected" -> w("متصل، با خیال راحت.", "You're connected."); "connecting" -> w("در مسیر آزادی…", "Finding your flow…"); "error" -> w("اتصال تأیید نشد.", "Let's try that again."); else -> w("یک لمس تا اتصال.", "Ready when you are.") }
-@Composable private fun Orbit(status: String, w: Words, onClick: () -> Unit) {
-    val active = status == "connected"; val color = if (status == "connecting") MaterialTheme.colorScheme.secondary else if (status == "error") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-    val phase = if (active || status == "connecting") {
-        val transition = rememberInfiniteTransition(label = "orbit")
-        val angle by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(14000, easing = LinearEasing)), label = "orbit angle")
-        angle
-    } else 0f
-    Box(Modifier.fillMaxWidth().height(215.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(208.dp)) {
-            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = if (active) .17f else .08f), Color.Transparent)))
-            drawCircle(color.copy(alpha = .12f), radius = size.minDimension * .48f, style = Stroke(1.dp.toPx()))
-            drawCircle(color.copy(alpha = .22f), radius = size.minDimension * .37f, style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 12f), if (active || status == "connecting") phase else 0f)))
-            drawArc(color.copy(alpha = .5f), startAngle = if (active || status == "connecting") phase else -40f, sweepAngle = 65f, useCenter = false, topLeft = Offset(size.width * .13f, size.height * .13f), size = androidx.compose.ui.geometry.Size(size.width * .74f, size.height * .74f), style = Stroke(2.dp.toPx()))
-        }
-        Surface(onClick = onClick, shape = CircleShape, color = color.copy(alpha = .12f), border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = .45f)), modifier = Modifier.size(98.dp).semantics { contentDescription = if (active || status == "connecting") w("قطع اتصال", "Disconnect") else w("اتصال", "Connect") }) {
-            Canvas(Modifier.fillMaxSize().padding(29.dp)) { drawArc(color, -45f, 270f, false, style = Stroke(3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)); drawLine(color, Offset(size.width / 2, -3.dp.toPx()), Offset(size.width / 2, size.height * .45f), 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round) }
-        }
-    }
-}
-@Composable private fun Stat(label: String, value: String, modifier: Modifier, color: Color) {
-    Surface(modifier, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) { Column(Modifier.padding(horizontal = 10.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(5.dp).background(color, CircleShape)); Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp), maxLines = 1); Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-}
 @Composable private fun RoutingCard(data: AppData, locked: Boolean, w: Words, onMode: (String) -> Unit, onApps: () -> Unit) {
     Panel {
-        Text(w("مسیر ترافیک", "Choose your route"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        listOf("system" to w("تمام دستگاه", "Entire device"), "apps" to w("برنامه‌های انتخابی", "Selected applications")).forEach { (mode, label) ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = !locked) { onMode(mode) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = data.mode == mode, onClick = { onMode(mode) }, enabled = !locked); Text(label, style = MaterialTheme.typography.bodyMedium) }
+        KashiTitle(R.drawable.line_route,w("مسیریابی","Choose your route"))
+        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background, RoundedCornerShape(14.dp)).padding(4.dp)) {
+            listOf("system" to w("تمام دستگاه", "Entire device"), "apps" to w("برنامه‌های منتخب", "Selected apps")).forEach { (mode, label) ->
+                val selected = mode == data.mode
+                val ink = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                val shape = RoundedCornerShape(12.dp)
+                Box(Modifier.weight(1f).clip(shape).border(1.dp, if (selected) ink else Color.Transparent, shape)
+                    .background(if (selected) ink.copy(alpha=.08f) else Color.Transparent)
+                    .selectable(selected, enabled = !locked, role = androidx.compose.ui.semantics.Role.RadioButton) { onMode(mode) }
+                    .heightIn(min=48.dp), contentAlignment=Alignment.Center) {
+                    Text(label, color=ink, style=MaterialTheme.typography.labelLarge)
+                }
+            }
         }
         if (data.mode == "apps") TextButton(onClick = onApps) { Text(w("انتخاب برنامه‌ها", "Choose applications") + " · ${data.apps.size}") }
         Text(w("فقط ترافیک گرفته‌شده به VPN می‌رود؛ سرور و محدودهٔ AllowedIPs پروفایل تعیین‌کننده‌اند.", "Captured traffic uses the VPN. Server support and profile AllowedIPs still apply."), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -345,7 +329,7 @@ private fun statusTitle(status: String, w: Words) = when (status) { "connected" 
     }
     val missing = if (apps == null) emptyList() else data.apps.filter { id -> apps!!.none { it.id == id } && id.contains(query, true) }
     val filtered = apps?.filter { it.label.contains(query, true) || it.id.contains(query, true) }.orEmpty()
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal=16.dp,vertical=10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { ScreenTitle(w("مسیر هر برنامه، دست تو.", "Every app. Your choice."), w("برنامه‌های منتخب از تونل استفاده می‌کنند؛ بقیه مسیر عادی دارند.", "Selected apps use the tunnel. Others keep their normal route.")) }
         item { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(w("جست‌وجوی برنامه…", "Search applications…")) }, leadingIcon = { Icon(Icons.Default.Search, null) }, shape = RoundedCornerShape(18.dp)) }
         item { Text(w("انتخاب‌شده", "Selected") + " · ${data.apps.size}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium) }
