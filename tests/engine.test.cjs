@@ -189,3 +189,17 @@ test('a different active scope is never silently weakened, and recovery verifies
  await assert.rejects(lock.unlock(),{code:'killSwitchFailed'});
  assert.ok(lock.state.unknown);
 });
+test('exit probe is authenticated, routed only via VPN and discarded on disconnect',async t=>{
+ const {buildConfig}=require('../app/lib/config.cjs');
+ const {parseTrace}=require('../app/lib/exit.cjs');
+ const result=parseTrace('ip=203.0.113.1\nloc=NL\ncolo=AMS\n');
+ assert.deepEqual(result,{ip:'203.0.113.1',country:'NL'});
+ assert.throws(()=>parseTrace('ip=unknown\nloc=NL'));assert.throws(()=>parseTrace('ip=::1\nloc=../'));
+ const {engine}=await fixture(t);engine.lookupExit=async()=>result;
+ await engine.connect(profile,{mode:'sites',sites:['openai']});
+ const config=buildConfig(profile,{mode:'sites',sites:['openai']},engine.controller);
+ assert.equal(config.inbounds[1].listen,'127.0.0.1');assert.ok(config.inbounds[1].users[0].password);
+ assert.deepEqual(config.route.rules[0],{inbound:'exit-probe',ip_cidr:['1.1.1.1/32'],port:443,action:'route',outbound:'vpn'});
+ assert.deepEqual(config.route.rules[1],{inbound:'exit-probe',action:'reject'});
+ assert.deepEqual(engine.state.exit,result);await engine.stop();assert.equal(engine.state.exit,null);
+});

@@ -4,7 +4,7 @@
 
 # Azadi Connect · آزادی کانکت
 
-**Windows 10/11 x64** · **فارسی / English** · **GPL-3.0-or-later** · **v1.2.0**
+**Windows 10/11 x64** · **فارسی / English** · **GPL-3.0-or-later** · **v1.3.0**
 
 [Download for Windows · دانلود نسخهٔ ویندوز](https://github.com/Mr-Saman/azadi-connect/releases/latest)
 
@@ -16,13 +16,15 @@
 
 ## English
 
+> [1.3.0 build notes](docs/releases/v1.3.0.md) · Screenshots below show sample data. [Connected view](docs/screenshots/connected-fa.png) · [Light theme](docs/screenshots/connected-light-fa.png)
+
 ![Azadi Connect English interface](docs/screenshots/english-dark.png)
 
 *Disconnected interface preview. Screenshots do not represent a live VPN session.*
 
 ### ✨ What is Azadi Connect?
 
-Azadi Connect brings your own VPN profiles into one desktop interface. Choose individual Windows applications, or route the entire system through your selected connection. Switch between English/LTR and Persian/RTL instantly, with bundled Inter and Vazir fonts and no CDN dependencies.
+Azadi Connect brings your own VPN profiles into one desktop interface. Choose individual Windows applications, or route the entire system through your selected connection. Switch between English/LTR and Persian/RTL instantly, with bundled Inter and Kashi fonts and no CDN dependencies.
 
 > 🤖 **This project was generated entirely with ChatGPT**, including the application code, interface design, documentation and build scripts. Independent third-party software—including sing-box, Electron and the fonts—belongs to its original authors and is credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -48,10 +50,12 @@ Azadi Connect brings your own VPN profiles into one desktop interface. Choose in
 - **One app** is the default for new installations. Open Applications, choose an executable or a running process, then connect. A new pick replaces the previous target. Use **App list → Use only this app** to switch without losing your list. Existing installations keep their routing mode.
 - The Metro dashboard shows whether the chosen app has any active VPN connections at the latest sample. An idle app or a short request may show zero. Restart old connections after changing modes. Helper executables with other paths need **App list**.
 - **Data usage** shows today, the week starting Saturday, the current Gregorian month and the last 31 days in local time. Each sample belongs to the day it was collected. The encrypted local history retains up to 365 days of byte totals. A crash may lose recent samples.
-- **Meter scope** covers all traffic counted by sing-box during connected sessions, including direct flows it forwards in either app mode. Your VPN provider may report different numbers. History contains dates and byte counts only.
+- **Meter scope** covers all traffic counted by sing-box during connected sessions, including direct flows it forwards in either app mode. Your VPN provider may report different numbers. Choose any retained date and a day, Saturday-based week or Gregorian month. Encrypted history groups bytes by executable basename. Short or unidentified flows and older totals appear as Unassigned. No full paths or destinations are saved in usage history.
 - Light and dark themes, mirrored Persian navigation and reduced motion follow the new layout. Set Windows animation effects off to disable decorative motion.
 
 [View the data usage screen with sample values](docs/screenshots/usage-fa.png) · [Release notes](docs/releases/v1.1.0.md)
+
+The country and public exit IP come from a TLS request to Cloudflare through the VPN. The displayed country is approximate. Flags are bundled locally. Use the information icon next to direct routing for Iranian IPs to review its privacy implications.
 
 ### 🔄 Update without visiting GitHub
 
@@ -155,7 +159,7 @@ To create the installable Windows EXE:
 npm run build:win
 ```
 
-Output: `dist/Azadi-Connect-1.2.0-Windows-x64-Setup.exe`.
+Output: `dist/Azadi-Connect-1.3.0-Windows-x64-Setup.exe`.
 
 The download script pins **sing-box 1.14.3** and its official archive SHA-256. It never silently selects “latest.” The native guardian is compiled from the included C source, then its hash is recorded. The application rechecks both binaries before connecting. Installer branding, version information and the Administrator manifest are embedded with a JavaScript PE resource editor; Wine is not required for packaging on Linux.
 
@@ -168,13 +172,20 @@ npm run test:ui
 
 ### 🚀 Releases & development history
 
-The Windows workflow runs on pushes/PRs, manually, and when a release is published. A version tag publishes its matching GitHub Release only after all Windows checks pass. It runs the unit and bilingual UI suites, compiles both native helpers, validates 44 generated configurations, starts eight DNS/mode combinations and checks HTTP and TLS service selection against isolated local exits. Disposable Windows integration tests exercise actual production app-mode default routes, selected HTTPS through a synthetic upstream, unrelated HTTPS and fresh/shared/raw DNS with the lock off/on, upstream failure and core crash. A real two-peer WireGuard fixture sends encrypted traffic with physical IPv6 disabled, checks adapter rebind and rejects a wrong key. It also exercises persistent system filtering, recovery, real installation, reinstall over a running app, shortcut identity and data preservation. On a published `v1.2.0` release it uploads the EXE, SHA-256 list and pinned upstream source archive to that release. The tag must match `package.json`.
+The Windows workflow runs on pushes/PRs, manually, and when a release is published. A version tag publishes its matching GitHub Release only after all Windows checks pass. It runs the unit and bilingual UI suites, compiles both native helpers, validates 44 generated configurations, starts eight DNS/mode combinations and checks HTTP and TLS service selection against isolated local exits. Disposable Windows integration tests exercise actual production app-mode default routes, selected HTTPS through a synthetic upstream, unrelated HTTPS and fresh/shared/raw DNS with the lock off/on, upstream failure and core crash. A real two-peer WireGuard fixture sends encrypted traffic with physical IPv6 disabled, checks adapter rebind and rejects a wrong key. It also exercises persistent system filtering, recovery, real installation, reinstall over a running app, shortcut identity and data preservation. On a matching published release it uploads the EXE, SHA-256 list and pinned upstream source archive to that release. The tag must match `package.json`.
 
 The initial implementation is developed in separate commits for the protocol core, desktop UI, validation, documentation and release packaging. Release binaries are generated from the checked-out commit, not committed into Git history.
 
 ---
 
 ## فارسی
+
+> [تغییرات بیلد ۱٫۳٫۰](docs/releases/v1.3.0.md) · دانلود عمومی از آخرین انتشار پایدار انجام می‌شود. تصاویر با دادهٔ آزمایشی ثبت شده‌اند.
+>
+> [راهنمای به‌روزرسانی الزامی](docs/UPDATES.fa.md) · [نقشهٔ توسعهٔ پلتفرم‌ها](docs/PLATFORMS.fa.md)
+
+- پس از اتصال، کشور تقریبی و IP خروجی از درخواست امن به Cloudflare از داخل تونل به دست می‌آیند. پرچم‌ها محلی‌اند. [راهنمای کنار «اتصال مستقیم به IPهای ایران»](docs/screenshots/direct-guide.png) نحوهٔ کار و پیامدهای حریم خصوصی را توضیح می‌دهد.
+- پس از دریافت سیاست به‌روزرسانی الزامی، اتصال جدید تا نصب حداقل نسخه متوقف می‌شود. قطع اتصال و بازیابی شبکه در دسترس هستند.
 
 [![آزادی کانکت، اتصال VPN فقط برای یک برنامه](docs/branding/metro-fa.png)](https://github.com/Mr-Saman/azadi-connect/releases/latest)
 
@@ -184,7 +195,7 @@ The initial implementation is developed in separate commits for the protocol cor
 
 ### ✨ آزادی کانکت چیست؟
 
-**آزادی کانکت** یک برنامهٔ دسکتاپ برای مدیریت پروفایل‌های VPN در ویندوز است. می‌توانی مشخص کنی کدام برنامه‌ها از مسیر VPN عبور کنند، یا با یک گزینه ترافیک تمام سیستم را به پروفایل انتخاب‌شده بسپاری. رابط فارسی راست‌چین با فونت **Vazir** و رابط انگلیسی چپ‌چین با فونت **Inter** ارائه شده؛ هر دو فونت داخل برنامه‌اند و وابستگی به CDN ندارند.
+**آزادی کانکت** یک برنامهٔ دسکتاپ برای مدیریت پروفایل‌های VPN در ویندوز است. می‌توانی مشخص کنی کدام برنامه‌ها از مسیر VPN عبور کنند، یا با یک گزینه ترافیک تمام سیستم را به پروفایل انتخاب‌شده بسپاری. رابط فارسی راست‌چین با فونت **Kashi** و رابط انگلیسی چپ‌چین با فونت **Inter** ارائه شده؛ هر دو فونت داخل برنامه‌اند و وابستگی به CDN ندارند.
 
 > 🤖 **این پروژه تماما توسط ChatGPT تولید شده است**؛ شامل کد برنامه، طراحی رابط، مستندات و اسکریپت‌های ساخت. موتور sing-box، Electron و فونت‌ها پروژه‌های مستقلِ سازندگان خود هستند و نام و مجوزشان در [فهرست وابستگی‌ها](THIRD_PARTY_NOTICES.md) آمده است.
 
@@ -211,7 +222,7 @@ The initial implementation is developed in separate commits for the protocol cor
 
 - **یک برنامه** حالت پیش‌فرض نصب تازه است. در بخش «برنامه‌ها»، فایل اجرایی را انتخاب کن یا آن را از فهرست برنامه‌های در حال اجرا بردار. انتخاب بعدی جایگزین انتخاب قبلی می‌شود. در حالت «چند برنامه» هم می‌توانی روی «فقط همین برنامه» بزنی. فهرست قبلی و تنظیمات کاربران فعلی حفظ می‌شوند.
 - داشبورد مترو تعداد ارتباط‌های فعال برنامه از مسیر VPN را در لحظهٔ نمونه‌برداری نشان می‌دهد. برای برنامهٔ بیکار یا درخواست‌های خیلی کوتاه ممکن است عدد صفر باشد. تم روشن و تیره در دسترس است و با خاموش‌کردن انیمیشن در ویندوز، حرکت‌های تزئینی متوقف می‌شوند.
-- **مصرف اینترنت** دانلود و آپلود امروز، هفته از شنبه و ماه جاری میلادی را بر اساس زمان محلی دستگاه نشان می‌دهد. تاریخچهٔ روزانهٔ ۳۱ روز اخیر در جدول دیده می‌شود. فقط تاریخ و تعداد بایت‌ها تا ۳۶۵ روز به‌صورت رمزگذاری‌شده روی دستگاه می‌مانند. زمان ثبت نمونه تعیین می‌کند مصرف به کدام روز اضافه شود. در خروج ناگهانی ممکن است آخرین نمونه‌ها ذخیره نشوند.
+- **مصرف اینترنت** دانلود و آپلود امروز، هفته از شنبه و ماه جاری میلادی را بر اساس زمان محلی دستگاه نشان می‌دهد. تاریخچهٔ روزانهٔ ۳۱ روز اخیر در جدول دیده می‌شود. تاریخ، نام فایل اجرایی و تعداد بایت‌ها تا ۳۶۵ روز به‌صورت رمزگذاری‌شده روی دستگاه می‌مانند. با انتخاب تاریخ می‌توان مصرف هر برنامه را برای همان روز، هفته یا ماه دید. نمونه‌های قدیمی، کوتاه یا شناسایی‌نشده در ردیف «نامشخص» هستند. زمان ثبت نمونه تعیین می‌کند مصرف به کدام روز اضافه شود. در خروج ناگهانی ممکن است آخرین نمونه‌ها ذخیره نشوند.
 - آمار شامل کل ترافیکی است که موتور در زمان اتصال می‌شمارد. در هر دو حالت انتخاب برنامه، ترافیک مستقیم عبوری از موتور هم محاسبه می‌شود. عدد گزارش‌شده ممکن است با مصرف حساب VPN فرق داشته باشد.
 
 ![صفحهٔ مصرف اینترنت با داده‌های نمونه](docs/screenshots/usage-fa.png)
@@ -346,4 +357,4 @@ The generated bootstrap DNS transport now uses its own default direct dialer. An
 - **Linux / Node.js 24+:** `npm ci --ignore-scripts`, then `npm test`. Unit coverage includes import validation, routing configuration, engine lifecycle, preferences, timers, update checksums and translation parity.
 - **UI:** `npm run test:ui` uses Chromium and mocked desktop IPC. It does not validate Windows networking. Tests use a loopback-only HTTP fixture and regenerate screenshots under `docs/screenshots`. Set `AZADI_SCREENSHOT_DIR` to a scratch directory to preserve tracked screenshots.
 - **Windows:** follow the build instructions above and the pinned Windows CI workflow for native helpers, TUN/WFP routing, installer and real Electron startup.
-- **Current cloud review:** 56 unit tests and 23 browser UI tests pass. Browser tests use loopback HTTP, which is permitted by the managed Chromium policy, without changing production Electron navigation. See [validation details](docs/VALIDATION.md) for Windows workflow coverage and manual checks.
+- **Current cloud review:** 67 unit tests and 27 browser UI tests pass. Browser tests use loopback HTTP, which is permitted by the managed Chromium policy, without changing production Electron navigation. See [validation details](docs/VALIDATION.md) for Windows workflow coverage and manual checks.

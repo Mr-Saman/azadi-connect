@@ -57,6 +57,13 @@ async function stopApp() {
   for(let i=0;i<30&&child.exitCode===null&&!child.signalCode;i++)await pause(100);
   assert.ok(child.exitCode!==null||child.signalCode,'Repair did not close the previous app instance');
   assert.deepEqual(await invoke('status'),before,'Repair altered the active protection policy');
+  // Simulate an open application file. A silent upgrade must fail before
+  // overwriting anything, then work after release without a machine restart.
+  const held=await fs.open(path.join(install,'resources','app.asar'),'r');
+  try{await assert.rejects(installAgain(),error=>error.code===32);}
+  finally{await held.close();}
+  await installAgain();
+  assert.deepEqual(await invoke('status'),before,'File lock retry changed the protection policy');
   assert.equal(await fs.readFile(marker,'utf8'),'user-profile-marker-do-not-remove');
   assert.equal(await fs.readFile(path.join(install,'user-notes.txt'),'utf8'),'unrelated-file');
   console.log('PASS reinstall over a running app: cooperative shutdown, helper replacement and existing data/policy preservation');

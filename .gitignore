@@ -19,3 +19,4 @@ guardian.obj
 network-lock.obj
 network-probe.obj
 test-output/
+ui/assets/flags/

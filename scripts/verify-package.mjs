@@ -14,3 +14,7 @@ assert.ok(Resource.VersionInfo.fromEntries(res.entries).some(v=>v.getStringValue
 const core=path.join(directory,'resources/core');const meta=JSON.parse(await fs.readFile(path.join(core,'integrity.json'),'utf8'));
 for(const [file,expected]of [['sing-box.exe',meta.sha256],['guardian.exe',meta.guardianSha256],['network-lock.exe',meta.networkLockSha256]])assert.equal(crypto.createHash('sha256').update(await fs.readFile(path.join(core,file))).digest('hex'),expected);
 console.log('PASS packaged Windows manifest, branding, icons and core hashes');
+const locales=await fs.readdir(path.join(directory,'locales'));
+assert.deepEqual(locales.filter(n=>n.endsWith('.pak')).sort(),['en-US.pak','fa.pak']);
+const installer=(await fs.readdir('dist')).find(n=>n.endsWith('Setup.exe'));
+console.log('Installer bytes', (await fs.stat(path.join('dist',installer))).size);

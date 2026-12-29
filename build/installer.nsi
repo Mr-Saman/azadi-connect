@@ -52,9 +52,20 @@ LangString Windows64 ${LANG_ENGLISH} "Azadi Connect requires 64-bit Windows 10 o
 LangString Windows64 ${LANG_FARSI} "آزادی کانکت به ویندوز ۱۰ یا جدیدتر، نسخهٔ ۶۴ بیتی، نیاز دارد."
 LangString RestoreFailed ${LANG_ENGLISH} "Network lock recovery failed. Files were preserved. Run Restore Internet from Start as administrator and try uninstalling again."
 LangString RestoreFailed ${LANG_FARSI} "بازیابی قفل شبکه انجام نشد. فایل‌ها حفظ شدند؛ بازیابی اینترنت را از منوی Start با دسترسی مدیر اجرا کنید."
-LangString UpgradeFailed ${LANG_ENGLISH} "The network lock service could not be stopped for upgrade. Existing files were preserved. Restart Windows and try installing again."
-LangString UpgradeFailed ${LANG_FARSI} "توقف سرویس محافظت برای ارتقا انجام نشد؛ فایل‌های قبلی حفظ شدند. ویندوز را دوباره راه‌اندازی و نصب را تکرار کنید."
+LangString UpgradeFailed ${LANG_ENGLISH} "The network lock service could not be stopped for upgrade. Existing files were preserved. Close any running copy and retry."
+LangString UpgradeFailed ${LANG_FARSI} "توقف سرویس محافظت برای ارتقا انجام نشد؛ فایل‌های قبلی حفظ شدند. برنامه را از کنار ساعت ببندید و دوباره تلاش کنید."
+LangString FileBusy ${LANG_ENGLISH} "Windows cannot replace $R0 (error $R2). Close the application using the file, then choose Retry. No program files have been overwritten."
+LangString FileBusy ${LANG_FARSI} "ویندوز نتوانست فایل $R0 را آزاد کند (خطای $R2). برنامه‌ای را که از این فایل استفاده می‌کند ببندید و Retry را بزنید. فایل‌های برنامه هنوز جایگزین نشده‌اند."
+LangString AlreadyInstalling ${LANG_ENGLISH} "An Azadi Connect installer is already open. Finish or cancel that installation first."
+LangString AlreadyInstalling ${LANG_FARSI} "یک نصب‌کنندهٔ آزادی کانکت باز است. ابتدا آن را تمام یا لغو کنید."
 Function .onInit
+  System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Global\AzadiConnect-Setup-v1") p.r0 ?e'
+  Pop $1
+  ${If} $1 == 183
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(AlreadyInstalling)" /SD IDOK
+    SetErrorLevel 1618
+    Abort
+  ${EndIf}
   !insertmacro MUI_LANGDLL_DISPLAY
   ${IfNot} ${RunningX64}
     MessageBox MB_OK|MB_ICONSTOP "$(Windows64)"
@@ -71,12 +82,37 @@ Function ShowPinOptions
   ; Windows owns the final pin choice. No undocumented shell verbs or policies.
   ${StdUtils.ExecShellAsUser} $0 "$WINDIR\explorer.exe" "open" '$\"$SMPROGRAMS\Azadi Connect$\"'
 FunctionEnd
+Function CheckWritable
+  ; A disappearing window is not proof that Chromium, the guardian and the
+  ; network service have released their mapped images. Never force-kill them.
+  IfFileExists "$R0" 0 CheckDone
+  StrCpy $R3 0
+  CheckAgain:
+    System::Call 'kernel32::CreateFileW(w R0, i 0x40000000, i 0, p 0, i 3, i 128, p 0) p.R1 ?e'
+    Pop $R2
+    ${If} $R1 != -1
+      System::Call 'kernel32::CloseHandle(p R1)'
+      Return
+    ${EndIf}
+    IntOp $R3 $R3 + 1
+    ${If} $R3 < 100
+      Sleep 200
+      Goto CheckAgain
+    ${EndIf}
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(FileBusy)" /SD IDCANCEL IDRETRY CheckRetry
+    SetErrorLevel 32
+    Abort
+  CheckRetry:
+    StrCpy $R3 0
+    Goto CheckAgain
+  CheckDone:
+FunctionEnd
 Function CloseForUpgrade
+  IfFileExists "$INSTDIR\Azadi Connect.exe" 0 CloseDone
   FindWindow $0 "" "Azadi Connect"
   ${If} $0 == 0
-    Return
+    Goto CloseDone
   ${EndIf}
-  IfFileExists "$INSTDIR\Azadi Connect.exe" 0 AskToClose
   ; 0.4+ cooperates with updates. Older versions need the tray/Retry prompt.
   GetDLLVersion "$INSTDIR\Azadi Connect.exe" $1 $2
   IntOp $3 $1 >> 16
@@ -104,7 +140,8 @@ Function CloseForUpgrade
     SetErrorLevel 2
     Abort
   RetryClose:
-    Call CloseForUpgrade
+    Goto WaitForClose
+  CloseDone:
 FunctionEnd
 Function DirectoryLeave
   ${GetFileName} "$INSTDIR" $0
@@ -122,6 +159,7 @@ Section "Azadi Connect" MainSection
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
   File /oname=azadi-network-upgrade.exe "${PROJECT_DIR}\dist\win-unpacked\resources\core\network-lock.exe"
+  TryService:
   ClearErrors
   ExecWait '"$PLUGINSDIR\azadi-network-upgrade.exe" prepare-upgrade' $0
   IfErrors UpgradeFailed
@@ -130,9 +168,11 @@ Section "Azadi Connect" MainSection
   ${EndIf}
   Goto UpgradeReady
   UpgradeFailed:
-    MessageBox MB_OK|MB_ICONSTOP "$(UpgradeFailed)"
+    MessageBox MB_RETRYCANCEL|MB_ICONSTOP "$(UpgradeFailed)" /SD IDCANCEL IDRETRY TryService
+    SetErrorLevel 3
     Abort
   UpgradeReady:
+  !insertmacro CheckAzadiFiles
   SetOutPath "$INSTDIR"
   File /r "${PROJECT_DIR}\dist\win-unpacked\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"

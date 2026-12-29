@@ -16,8 +16,9 @@ const {SessionTimer}=require('./lib/session-timer.cjs');
 const sessionTimer=new SessionTimer(()=>{const task=writeQueue.then(async()=>{await engine.stop();notify();});writeQueue=task.catch(()=>{engine.update({status:'error',error:'operationFailed'});});return task;},()=>{if(data)notify();});
 const exec = promisify(execFile);
 if(process.platform==='win32')app.setAppUserModelId('org.azadi.connect');
-const {Updater}=require('./lib/updater.cjs');
+const {Updater,launchInstaller}=require('./lib/updater.cjs');
 const {validatePreferences}=require('./lib/preferences.cjs');
+const {lookupExit}=require('./lib/exit.cjs');
 const {Usage,dateKey}=require('./lib/usage.cjs');
 const {routing,connectionOptions,executable}=require('./lib/routing.cjs');
 const {Subscriptions,createGroup,removeGroup}=require('./lib/subscriptions.cjs');
@@ -79,7 +80,8 @@ function commitSubscription(change){
 function handler(name, fn, mutation = false) {
   ipcMain.handle(name,async(event,...args)=>{
     if(event.sender !== window.webContents || event.senderFrame?.url !== uiUrl) return {ok:false,error:'untrustedWindow'};
-    const execute=async()=>{try{return {ok:true,data:await fn(...args)};}catch(e){return {ok:false,error:e instanceof AppError ? e.code : 'operationFailed',detail:e instanceof AppError ? e.message : undefined};}};
+    const execute=async()=>{try{return {ok:true,data:await fn(...args)};}catch(e){
+      return {ok:false,error:e instanceof AppError ? e.code : 'operationFailed',detail:e instanceof AppError ? e.message : undefined};}};
     if(!mutation) return execute();
     if(quitting)return {ok:false,error:'operationFailed'};
     const task=writeQueue.then(execute,execute); writeQueue=task.then(()=>{}); return task;
@@ -117,6 +119,7 @@ async function importRaw(raw,name,credentials) {
 }
 function wireHandlers() {
   handler('state',async()=>snapshot());
+  handler('usage-report',async (period,anchor)=>usage.report(period,anchor));
   handler('update',async action=>{
     if(process.platform!=='win32'||!app.isPackaged)throw new AppError('updatePackagedOnly');
     if(action==='install'){
@@ -124,7 +127,8 @@ function wireHandlers() {
         idle();
         const file=await updater.verifiedFile();
         idle();
-        const error=await shell.openPath(file);if(error)throw new AppError('updateFailed');
+        await usage.flush();
+        await launchInstaller(file);
         app.quit();return true;
       });
       writeQueue=task.catch(()=>{});return task;
@@ -202,10 +206,12 @@ function wireHandlers() {
   },true);
   handler('connect',async()=>{
     if(process.platform!=='win32')throw new AppError('windowsOnly');
+    updater.assertConnectable();
     if(networkLock.state.unknown)throw new AppError('killSwitchFailed');
     if(!safeStorage.isEncryptionAvailable())throw new AppError('encryptionUnavailable');
     const p=data.profiles.find(p=>p.id===data.selectedId);if(!p)throw new AppError('selectProfile');
     const options=await connectionOptions(data);
+    updater.assertConnectable();
     await engine.connect(p,options);return snapshot();
   },true);
   handler('disconnect',async()=>{sessionTimer.clear();await engine.stop();return snapshot();},true);
@@ -280,13 +286,13 @@ app.whenReady().then(async()=>{
     const next=dateKey(new Date());
     if(day!==next || failed!==usage.failed){day=next;notify();}
   },15000).unref();
-  engine=new Engine(coreDirectory,path.join(vault.directory,'runtime'),{networkLock,canRetry:()=>!quitting});
+  engine=new Engine(coreDirectory,path.join(vault.directory,'runtime'),{networkLock,lookupExit,canRetry:()=>!quitting});
   await engine.initialize();
   try{await networkLock.refreshForStartup(routing(data));if(networkLock.state.active)data.killSwitch=true;}catch{networkLock.state={...networkLock.state,unknown:true,error:'killSwitchFailed'};}
+  engine.on('traffic',(totals,connections)=>usage.sample(totals,connections));
   engine.on('state',state=>{
     if(state.status==='connecting')usage.start();
-    if(state.status==='connected')usage.sample(state);
-    else {
+    if(state.status!=='connected'){
       sessionTimer.clear();
       if(state.status!=='connecting')usage.flush().then(()=>{if(usage.failed)notify();});
     }
@@ -305,6 +311,7 @@ app.whenReady().then(async()=>{
   // The UI session blocks all remote URLs, including its own net.fetch calls.
   const updates=session.fromPartition('azadi-updates');
   updater=new Updater(app.getVersion(),path.join(app.getPath('userData'),'updates'),(...args)=>updates.fetch(...args),notify);
+  if(app.isPackaged&&process.platform==='win32')await updater.loadPolicy();
   subscriptions=new Subscriptions({read:()=>data,commit:commitSubscription,available,notify});
   wireHandlers(); await window.loadFile(uiPath);window.show();
   if(process.platform==='win32'){
@@ -313,7 +320,11 @@ app.whenReady().then(async()=>{
     setInterval(()=>subscriptions.refreshDue(),60000).unref();
   }
   if(app.isPackaged&&process.platform==='win32'){
-    if(!updater.busy&&updater.state.status==='idle')updater.run('check').catch(()=>{});
+    const periodicCheck=()=>{
+      if(!quitting&&!updater.busy&&updater.state.status!=='downloading')updater.run('check').catch(()=>{});
+    };
+    if(updater.state.status==='idle')periodicCheck();
+    setInterval(periodicCheck,6*60*60*1000).unref();
   }
   window.on('close',event=>{if(!quitting){event.preventDefault();window.hide();}});
   tray=new Tray(nativeImage.createFromPath(path.join(__dirname,'../ui/assets/tray.png')));tray.on('double-click',()=>window.show());updateTray();

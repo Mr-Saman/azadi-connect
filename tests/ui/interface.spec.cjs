@@ -21,10 +21,10 @@ test.beforeEach(async({page})=>{
  await page.goto(server.url);
  await page.evaluate(()=>document.fonts.ready);
 });
-test('Persian uses local Vazir, RTL and visible dual-language Iran footer',async({page})=>{
+test('Persian uses local Kashi, RTL and visible dual-language Iran footer',async({page})=>{
  await expect(page.locator('html')).toHaveAttribute('dir','rtl');
  await expect(page.locator('h1')).toHaveText('نمای کلی');
- expect(await page.evaluate(()=>document.fonts.check('12px Vazir'))).toBeTruthy();
+ expect(await page.evaluate(()=>document.fonts.check('12px Kashi')&&getComputedStyle(document.body).fontFamily.startsWith('Kashi'))).toBeTruthy();
  await expect(page.locator('.for-iran')).toContainText('برای ایران');await expect(page.locator('.for-iran')).toContainText('For Iran');
  const b=await page.locator('footer').boundingBox();expect(b.y+b.height).toBeLessThanOrEqual(850);
  await page.locator('#mode-single').click();
@@ -69,6 +69,7 @@ test('engine details stay visible as text and persistent protection has explicit
   window.azadi.restoreNetwork=async()=>({ok:true,data:{...failed,killSwitch:false,networkLock:{active:false},connection:{status:'disconnected'}}});
  });
  await page.locator('#connect').click();
+ await expect(page.locator('#connection-error.k-alert--error .k-alert__icon')).toBeVisible();
  await expect(page.locator('#connection-error')).toBeVisible();await expect(page.locator('#error-detail')).toContainText('exit=23');
  await expect(page.locator('#error-detail')).toContainText('<img src=x>');expect(await page.locator('#error-detail img').count()).toBe(0);
  await expect(page.locator('#error-message')).not.toContainText('kill switch');
@@ -140,6 +141,8 @@ test('floating errors are dismissible and cannot inject markup',async({page})=>{
  await page.evaluate(()=>toast('<img src=x onerror=alert(1)>',true));
  await expect(page.locator('#toast')).toHaveAttribute('role','alert');
  await expect(page.locator('#toast img')).toHaveCount(0);
+ await expect(page.locator('#toast.k-alert--error .k-alert__icon svg')).toBeVisible();
+ await expect(page.locator('#toast .k-alert__close')).toHaveAccessibleName(/.+/);
  await page.locator('#toast button').click();
  await expect(page.locator('#toast')).not.toHaveClass(/visible/);
 });
@@ -169,11 +172,21 @@ test('data usage has daily history, local periods and an accessible storage warn
  await page.evaluate(async()=>{
   const recent=Array.from({length:31},(_,i)=>({date:new Date(Date.UTC(2026,6,8-i)).toISOString().slice(0,10),download:(1+((i*5)%9))*2**28,upload:(1+((i*3)%7))*2**26}));
   const sum=n=>recent.slice(0,n).reduce((a,d)=>({download:a.download+d.download,upload:a.upload+d.upload}),{download:0,upload:0});
+  window.azadi.usageReport=async(period,anchor)=>{
+   window.lastRequest={period,anchor};
+   return {ok:true,data:{start:anchor,end:anchor,rows:[
+    {name:'firefox.exe',download:164*2**20,upload:32*2**20},
+    {name:'telegram.exe',download:80*2**20,upload:24*2**20},
+    {name:null,download:12*2**20,upload:8*2**20}
+   ]}};
+  };
   state.usage={recent,day:sum(1),week:sum(5),month:sum(8)};
   render();
  });
  await page.locator('[data-page=usage]').click();
  await expect(page.locator('#history tr')).toHaveCount(31);
+ await expect(page.locator('#app-usage')).toContainText('firefox.exe');
+ await expect(page.locator('#app-usage')).toContainText('نامشخص');
  await expect(page.locator('.day>bdi')).toHaveText('320.0 MB');
  await expect(page.locator('#history tr').first()).toContainText('256.0 MB');
  await page.screenshot({animations:'disabled',path:path.join(screenshots,'usage-fa.png')});
@@ -181,6 +194,11 @@ test('data usage has daily history, local periods and an accessible storage warn
  await page.evaluate(()=>{state.language='en';state.usage.error=true;render();});
  await expect(page.locator('#usage-error')).toContainText('Unable to read or save');
  await expect(page.locator('#periods')).toContainText('This week');
+ await page.locator('#app-date').fill('2026-07-01');
+ for(const period of ['week','month','day']){
+  await page.locator('#app-period').selectOption(period);
+  expect(await page.evaluate(()=>window.lastRequest)).toEqual({period,anchor:'2026-07-01'});
+ }
  expect(await page.locator('#workspace-content').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
 });
 
@@ -382,4 +400,25 @@ test('empty services mode never starts a whole-system connection',async({page})=
  await expect(page.locator('#toast')).toContainText('سرویس');
  await expect(page.locator('#site-grid input:checked')).toHaveCount(0);
  expect(await page.evaluate(()=>document.querySelector('#workspace-content').scrollWidth<=document.querySelector('#workspace-content').clientWidth)).toBeTruthy();
+});
+test('dashboard direct guide and live exit use local assets and clear on disconnect',async({page})=>{
+ await page.locator('#direct-help').click();await expect(page.locator('#direct-guide')).toContainText('سنجش');
+ await expect(page.locator('#direct-guide .k-alert--warning .k-alert__description')).toBeVisible();
+ await page.keyboard.press('Escape');await page.locator('#quick-direct').check();await expect(page.locator('#iran-direct')).toBeChecked();
+ await page.evaluate(()=>window.pushState({mode:'sites',sites:['openai','radiojavan'],profiles:[{id:'p',name:'اروپا ۰۱',protocol:'vless',server:'example.invalid'}],selectedId:'p',
+  connection:{status:'connected',latency:42,download:1984360000,upload:330418000,startedAt:Date.now()-5049000,exit:{country:'NL',ip:'203.0.113.8'}}}));
+ await expect(page.locator('#exit-country')).toHaveText('هلند');await expect(page.locator('#exit-ip')).toHaveText('203.0.113.8');
+ await expect.poll(()=>page.locator('#exit-flag').evaluate(e=>e.naturalWidth)).toBeGreaterThan(0);
+ await expect(page.locator('#quick-direct')).toBeDisabled();
+ await page.screenshot({animations:'disabled',path:path.join(screenshots,'connected-fa.png')});
+ await page.locator('#theme').click();
+ await page.screenshot({animations:'disabled',path:path.join(screenshots,'connected-light-fa.png')});
+ await page.evaluate(()=>window.pushState({connection:{status:'disconnected'}}));
+ await expect(page.locator('#exit-row')).toBeHidden();await expect(page.locator('#exit-ip')).toHaveText('');
+});
+test('mandatory policy allows disconnect and update access',async({page})=>{
+ await page.evaluate(()=>window.pushState({language:'en',update:{status:'available',required:true,minimum:'1.3.0',version:'1.3.1'},connection:{status:'connected'}}));
+ await expect(page.locator('#connect')).toBeEnabled();
+ await page.evaluate(()=>window.pushState({connection:{status:'disconnected'}}));await expect(page.locator('#connect')).toBeDisabled();
+ await page.locator('#review-required').click();await expect(page.locator('#update-action')).toBeEnabled();
 });

@@ -21,7 +21,9 @@ module.exports=async context=>{
  async function walk(directory){for(const item of await fs.readdir(directory,{withFileTypes:true})){const full=path.join(directory,item.name);if(item.isDirectory()){await walk(full);dirs.push(path.relative(context.appOutDir,full));}else all.push(path.relative(context.appOutDir,full));}}
  await walk(context.appOutDir);
  const quote=value=>value.replace(/\\/g,'/').replace(/\$/g,'$$').replace(/"/g,'$\\"').replace(/\//g,'\\');
- const lines=['; Generated from the packaged file list. Never delete unrelated files.','!macro RemoveAzadiFiles',...all.map(f=>`  Delete "$INSTDIR\\${quote(f)}"`),...dirs.map(d=>`  RMDir "$INSTDIR\\${quote(d)}"`),'!macroend',''];
+ // The installer checks every existing destination before copying any file.
+ const checks=['!macro CheckAzadiFiles',...all.flatMap(f=>[`  StrCpy $R0 "$INSTDIR\\${quote(f)}"`,'  Call CheckWritable']),'  StrCpy $R0 "$INSTDIR\\Uninstall.exe"','  Call CheckWritable','!macroend'];
+ const lines=[...checks,'; Generated from the packaged file list. Never delete unrelated files.','!macro RemoveAzadiFiles',...all.map(f=>`  Delete "$INSTDIR\\${quote(f)}"`),...dirs.map(d=>`  RMDir "$INSTDIR\\${quote(d)}"`),'!macroend',''];
  await fs.writeFile(path.join(context.packager.projectDir,'build/uninstall-files.nsh'),lines.join('\n'));
  console.log('Applied Azadi branding, local icon, version and sandbox-compatible launch manifest');
 };
